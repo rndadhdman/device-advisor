@@ -1,0 +1,14 @@
+Device Advisor - portable edition
+
+This file turns on portable mode. While it sits next to DeviceAdvisor.exe, the app keeps its settings, backups and
+Restore Center runs, scan history, the Quick Search index, Driver Finder and scanner downloads in the "Data" folder
+beside it, and its diagnostic log in "logs". Copy the whole folder to a USB stick or a share and run it from there;
+nothing is installed and nothing is written to the registry for the app itself.
+
+A few things stay on the PC it runs on, because Windows keeps them there: restore points, items sent to the Recycle
+Bin, shadow-copy mount points (%LocalAppData%\DeviceAdvisor\Recovery) and exports you save to Documents.
+
+If the folder cannot be written (a read-only stick or share), the app says so in Activity > Diagnostics and keeps its
+data in %LocalAppData%\DeviceAdvisor instead. Delete this file to run the exe like an ordinary standalone copy.
+
+Device Advisor asks for administrator rights when your account has them; most pages also work without.

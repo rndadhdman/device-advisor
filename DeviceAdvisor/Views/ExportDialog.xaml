@@ -1,0 +1,86 @@
+<Window x:Class="DeviceAdvisor.Views.ExportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Export report"
+        Width="560"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource CardBrush}"
+        FontFamily="{StaticResource AppFont}"
+        FontSize="14"
+        Foreground="{DynamicResource InkBrush}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="28,24,28,8">
+            <TextBlock Text="Export report" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                       Text="Choose a format and the sections to include. Every format starts with the device essentials and a summary of findings." />
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="28,8,28,0">
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Format" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox x:Name="FormatBox" Grid.Column="1" SelectionChanged="OnFormatChanged">
+                    <ComboBoxItem Content="PDF document" Tag="Pdf" />
+                    <ComboBoxItem Content="Web page (HTML)" Tag="Html" />
+                    <ComboBoxItem Content="JSON data" Tag="Json" />
+                </ComboBox>
+                <TextBlock x:Name="FormatHint" Grid.Column="2" Margin="12,0,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="Select all" Style="{StaticResource LinkButton}" Click="SelectAll" />
+                <TextBlock Text="·" Margin="10,0" Foreground="{DynamicResource FaintBrush}" VerticalAlignment="Center" />
+                <Button Content="Select none" Style="{StaticResource LinkButton}" Click="SelectNone" />
+                <TextBlock Text="·" Margin="10,0" Foreground="{DynamicResource FaintBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="SelectionSummary" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" Padding="12,8">
+                <ItemsControl x:Name="SectionList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected}" Margin="4,6" Checked="OnSelectionChanged" Unchecked="OnSelectionChanged"
+                                      VerticalContentAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                               Foreground="{DynamicResource AccentBrush}" Margin="4,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Hint}" FontSize="12" Foreground="{DynamicResource FaintBrush}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <CheckBox x:Name="OpenAfter" Content="Open the report when it is ready" IsChecked="True" Margin="0,16,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="2" Background="{DynamicResource PageBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="28,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="ExportButton" Content="Export" Style="{StaticResource PrimaryButton}" MinWidth="96" Click="Export" IsDefault="True" />
+                <Button Content="Cancel" Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="8,0,0,0" IsCancel="True" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

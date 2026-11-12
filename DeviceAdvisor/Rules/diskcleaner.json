@@ -1,0 +1,1026 @@
+{
+  "version": 1,
+  "note": "Rule data written for Device Advisor from Microsoft documentation, the VolumeCaches registry and each application's own documented cache locations. Nothing under WinSxS, System32 or Program Files is ever hand-deleted.",
+  "rules": [
+    {
+      "id": "win-user-temp",
+      "group": "Windows",
+      "name": "Your temporary files",
+      "description": "Scratch files applications write under %TEMP% for the signed-in account and then forget about. Anything a running program still holds open is skipped.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [ { "base": "Temp", "path": "" } ]
+    },
+    {
+      "id": "win-system-temp",
+      "group": "Windows",
+      "name": "System temporary files",
+      "description": "The machine-wide scratch folder services and installers use. Windows recreates it as needed.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "locations": [ { "base": "Windows", "path": "Temp" } ]
+    },
+    {
+      "id": "win-delivery-optimization",
+      "group": "Windows",
+      "name": "Delivery Optimization cache",
+      "description": "Update content Windows keeps so other devices on the network can pull it from here instead of the internet. Deleting it only means the next peer downloads from Microsoft.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "locations": [ { "base": "Windows", "path": "ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache" } ]
+    },
+    {
+      "id": "win-wer-user",
+      "group": "Windows",
+      "name": "Your error reports",
+      "description": "Crash reports queued for, or already sent to, Microsoft under your account. They are diagnostic data, not settings.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\Windows\\WER\\ReportQueue" },
+        { "base": "LocalAppData", "path": "Microsoft\\Windows\\WER\\ReportArchive" },
+        { "base": "LocalAppData", "path": "Microsoft\\Windows\\WER\\Temp" }
+      ]
+    },
+    {
+      "id": "win-wer-system",
+      "group": "Windows",
+      "name": "System error reports",
+      "description": "The machine-wide half of Windows Error Reporting: queued and archived crash reports for every account and for services.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "locations": [
+        { "base": "ProgramData", "path": "Microsoft\\Windows\\WER\\ReportQueue" },
+        { "base": "ProgramData", "path": "Microsoft\\Windows\\WER\\ReportArchive" },
+        { "base": "ProgramData", "path": "Microsoft\\Windows\\WER\\Temp" }
+      ]
+    },
+    {
+      "id": "win-crash-dumps",
+      "group": "Windows",
+      "name": "Application crash dumps",
+      "description": "Memory images written when one of your applications crashed. Useful only while you are debugging that crash.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [ { "base": "LocalAppData", "path": "CrashDumps" } ]
+    },
+    {
+      "id": "win-thumbnail-cache",
+      "group": "Windows",
+      "name": "Explorer thumbnail cache",
+      "description": "Pre-rendered picture and video thumbnails. Explorer rebuilds them the next time you open the folder.",
+      "safety": "Recommended",
+      "method": "DeleteFiles",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Windows\\Explorer", "pattern": "thumbcache_*.db", "recursive": false } ]
+    },
+    {
+      "id": "win-icon-cache",
+      "group": "Windows",
+      "name": "Explorer icon cache",
+      "description": "Cached application icons. Clearing it fixes blank or wrong icons; Explorer rebuilds it at the next sign-in.",
+      "safety": "Recommended",
+      "method": "DeleteFiles",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\Windows\\Explorer", "pattern": "iconcache_*.db", "recursive": false },
+        { "base": "LocalAppData", "path": "", "pattern": "IconCache.db", "recursive": false }
+      ]
+    },
+    {
+      "id": "win-shader-cache",
+      "group": "Windows",
+      "name": "DirectX shader cache",
+      "description": "Compiled graphics shaders Windows caches per driver version. Games and applications recompile them on first use.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\Windows\\DXCache" },
+        { "base": "LocalAppData", "path": "D3DSCache" }
+      ]
+    },
+    {
+      "id": "win-font-cache",
+      "group": "Windows",
+      "name": "Font cache",
+      "description": "The Windows Font Cache Service's working files. Rebuilt automatically; text can take a moment longer to draw the first time.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "caution": "The Windows Font Cache Service holds these files open, so most of them are skipped until the next restart.",
+      "locations": [ { "base": "Windows", "path": "ServiceProfiles\\LocalService\\AppData\\Local\\FontCache" } ]
+    },
+    {
+      "id": "win-logs",
+      "group": "Windows",
+      "name": "Windows setup and servicing logs",
+      "description": "Text logs written by Windows Setup, servicing and component installs. They are diagnostic history, not configuration.",
+      "safety": "Optional",
+      "method": "DeleteFiles",
+      "needsAdmin": true,
+      "locations": [
+        { "base": "Windows", "path": "Logs", "pattern": "*.log" },
+        { "base": "Windows", "path": "Panther", "pattern": "*.log" },
+        { "base": "Windows", "path": "inf", "pattern": "setupapi.dev.*.log", "recursive": false }
+      ]
+    },
+    {
+      "id": "win-prefetch",
+      "group": "Windows",
+      "name": "Prefetch data",
+      "description": "Launch-acceleration traces Windows records for programs you start often.",
+      "safety": "Optional",
+      "method": "DeleteFiles",
+      "needsAdmin": true,
+      "caution": "Programs start measurably slower until Windows has traced them again, and the record of when each program last ran is lost, so the Software page's Last used dates start over.",
+      "locations": [ { "base": "Windows", "path": "Prefetch", "pattern": "*.pf", "recursive": false } ]
+    },
+    {
+      "id": "win-defender-history",
+      "group": "Windows",
+      "name": "Defender scan history",
+      "description": "Microsoft Defender's record of past detections. Protection is unaffected; only the history list is cleared.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "locations": [ { "base": "ProgramData", "path": "Microsoft\\Windows Defender\\Scans\\History\\Results" } ]
+    },
+    {
+      "id": "win-recycle-bin",
+      "group": "Windows",
+      "name": "Recycle Bin",
+      "description": "Everything already deleted and waiting in the Recycle Bin on every drive. Emptying it is final, which is why it is not ticked for you.",
+      "safety": "Optional",
+      "method": "RecycleBin",
+      "caution": "There is no undo for this one: the Recycle Bin is where undo lives.",
+      "locations": []
+    },
+    {
+      "id": "win-handler-downloaded-program-files",
+      "group": "Windows",
+      "name": "Downloaded program files (Windows handler)",
+      "description": "ActiveX controls and Java applets downloaded by Internet Explorer, cleaned by Windows' own handler.",
+      "safety": "Optional",
+      "method": "VolumeCache",
+      "locations": [ { "handler": "Downloaded Program Files" } ]
+    },
+    {
+      "id": "win-handler-setup-logs",
+      "group": "Windows",
+      "name": "Setup log files (Windows handler)",
+      "description": "Windows' own handler for the log files setup left behind.",
+      "safety": "Optional",
+      "method": "VolumeCache",
+      "needsAdmin": true,
+      "locations": [ { "handler": "Setup Log Files" } ]
+    },
+    {
+      "id": "win-handler-upgrade-logs",
+      "group": "Windows",
+      "name": "Upgrade log files (Windows handler)",
+      "description": "Diagnostic logs from feature updates, removed by the handler Windows registers for them.",
+      "safety": "Optional",
+      "method": "VolumeCache",
+      "needsAdmin": true,
+      "locations": [ { "handler": "Windows Upgrade Log Files" } ]
+    },
+    {
+      "id": "win-handler-system-dumps",
+      "group": "Windows",
+      "name": "System crash dumps (Windows handler)",
+      "description": "MEMORY.DMP and the minidumps written when Windows itself stopped. Handled by Windows so the paging configuration is respected.",
+      "safety": "Optional",
+      "method": "VolumeCache",
+      "needsAdmin": true,
+      "locations": [ { "handler": "System error memory dump files" } ]
+    },
+    {
+      "id": "win-handler-update-cleanup",
+      "group": "Windows",
+      "name": "Superseded update files (Windows handler)",
+      "description": "Older component versions kept in the servicing store after updates. Only Windows' own handler may touch these; Device Advisor never deletes under WinSxS itself.",
+      "safety": "Advanced",
+      "method": "VolumeCache",
+      "needsAdmin": true,
+      "caution": "Updates cleaned this way can no longer be uninstalled. The handler finishes its work during the next restart.",
+      "locations": [ { "handler": "Update Cleanup" } ]
+    },
+    {
+      "id": "win-handler-previous-installations",
+      "group": "Windows",
+      "name": "Previous Windows installation (Windows handler)",
+      "description": "The Windows.old folder kept after a feature update, removed through Windows' own handler.",
+      "safety": "Advanced",
+      "method": "VolumeCache",
+      "needsAdmin": true,
+      "caution": "You will no longer be able to go back to the previous Windows version.",
+      "locations": [ { "handler": "Previous Installations" } ]
+    },
+    {
+      "id": "win-dism-component-store",
+      "group": "Windows",
+      "name": "Component store cleanup (DISM)",
+      "description": "Asks DISM to remove superseded components from the servicing store with /Online /Cleanup-Image /StartComponentCleanup. This is the supported way to shrink WinSxS.",
+      "safety": "Advanced",
+      "method": "Command",
+      "needsAdmin": true,
+      "caution": "Takes several minutes and cannot be undone; updates already installed stay installed but can no longer be uninstalled.",
+      "locations": [ { "file": "dism.exe", "args": "/Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart" } ]
+    },
+
+    {
+      "id": "trace-recent-items",
+      "group": "Traces",
+      "name": "Recent items list",
+      "description": "The shortcuts Windows keeps so File Explorer can show recently opened files. The files themselves are untouched.",
+      "safety": "Optional",
+      "method": "DeleteFiles",
+      "locations": [ { "base": "RoamingAppData", "path": "Microsoft\\Windows\\Recent", "pattern": "*.lnk", "recursive": false } ]
+    },
+    {
+      "id": "trace-jumplists-auto",
+      "group": "Traces",
+      "name": "Automatic jump lists",
+      "description": "The per-application recent-file lists shown when you right-click a taskbar button. File Explorer's Quick Access list is stored in this folder too and is deliberately kept.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Every application's recent-file list is emptied. The folders you pinned to Quick Access are kept; the files listed under Explorer's Home are not.",
+      "locations": [ { "base": "RoamingAppData", "path": "Microsoft\\Windows\\Recent\\AutomaticDestinations" } ]
+    },
+    {
+      "id": "trace-jumplists-custom",
+      "group": "Traces",
+      "name": "Pinned jump lists",
+      "description": "The jump-list entries applications pin themselves. Your own pinned taskbar programs are not affected.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "locations": [ { "base": "RoamingAppData", "path": "Microsoft\\Windows\\Recent\\CustomDestinations" } ]
+    },
+    {
+      "id": "trace-recentdocs",
+      "group": "Traces",
+      "name": "Recent documents (registry)",
+      "description": "The registry half of the recent-documents list, kept per file extension under Explorer\\RecentDocs.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [ { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RecentDocs", "regMode": "subkeys" } ]
+    },
+    {
+      "id": "trace-runmru",
+      "group": "Traces",
+      "name": "Run dialog history",
+      "description": "Everything you have typed into Win+R.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [ { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU", "regMode": "values" } ]
+    },
+    {
+      "id": "trace-typedpaths",
+      "group": "Traces",
+      "name": "Explorer address bar history",
+      "description": "Paths you have typed into the File Explorer address bar.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [ { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\TypedPaths", "regMode": "values" } ]
+    },
+    {
+      "id": "trace-search-history",
+      "group": "Traces",
+      "name": "Explorer search history",
+      "description": "The terms you have searched for from a File Explorer window (WordWheelQuery).",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [ { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\WordWheelQuery", "regMode": "values" } ]
+    },
+    {
+      "id": "trace-opensave-mru",
+      "group": "Traces",
+      "name": "Open and Save dialog history",
+      "description": "The folders and file names remembered by common Open / Save dialogs, per file type.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\ComDlg32\\OpenSavePidlMRU", "regMode": "subkeys" },
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\ComDlg32\\LastVisitedPidlMRU", "regMode": "values" }
+      ]
+    },
+    {
+      "id": "trace-network-mru",
+      "group": "Traces",
+      "name": "Mapped network drive history",
+      "description": "The share paths offered when you map a network drive, and the remembered drive-letter mount points.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Map Network Drive MRU", "regMode": "values" },
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MountPoints2", "regMode": "subkeys" }
+      ]
+    },
+    {
+      "id": "trace-rdp-mru",
+      "group": "Traces",
+      "name": "Remote Desktop history",
+      "description": "The computers offered in the Remote Desktop Connection drop-down, and the saved per-server entries.",
+      "safety": "Optional",
+      "method": "Registry",
+      "locations": [
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Terminal Server Client\\Default", "regMode": "values" },
+        { "hive": "HKCU", "path": "Software\\Microsoft\\Terminal Server Client\\Servers", "regMode": "subkeys" }
+      ]
+    },
+    {
+      "id": "trace-userassist",
+      "group": "Traces",
+      "name": "Program launch counters",
+      "description": "The obfuscated record Explorer keeps of which programs you start and how often (UserAssist).",
+      "safety": "Advanced",
+      "method": "Registry",
+      "caution": "The Start menu's \"most used\" list is rebuilt from scratch afterwards.",
+      "locations": [ { "hive": "HKCU", "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\UserAssist", "regMode": "subkeys" } ]
+    },
+    {
+      "id": "trace-inetcache",
+      "group": "Traces",
+      "name": "WinINet content cache",
+      "description": "The shared download cache used by Internet Explorer, WebView and many desktop applications.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Windows\\INetCache" } ]
+    },
+    {
+      "id": "trace-inetcookies",
+      "group": "Traces",
+      "name": "WinINet cookies",
+      "description": "Cookies belonging to the shared WinINet stack, not to a modern browser profile.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Applications that used these cookies to stay signed in will ask you to sign in again.",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Windows\\INetCookies" } ]
+    },
+
+    {
+      "id": "edge-cache",
+      "group": "Browsers",
+      "name": "Microsoft Edge — cache",
+      "description": "Downloaded page content, compiled scripts, GPU shaders and service-worker storage, for every Edge profile.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Cache" },
+        { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\GPUCache" },
+        { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "edge-history",
+      "group": "Browsers",
+      "name": "Microsoft Edge — browsing history",
+      "description": "Visited pages, downloads and address-bar suggestions. Bookmarks and saved passwords are not touched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] } ]
+    },
+    {
+      "id": "edge-cookies",
+      "group": "Browsers",
+      "name": "Microsoft Edge — cookies",
+      "description": "Every cookie in every Edge profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Network\\Cookies", "tables": [ "cookies" ] } ]
+    },
+    {
+      "id": "edge-formdata",
+      "group": "Browsers",
+      "name": "Microsoft Edge — form data",
+      "description": "Saved form entries and address autofill profiles. Payment cards and passwords are left alone.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] } ]
+    },
+    {
+      "id": "edge-sessions",
+      "group": "Browsers",
+      "name": "Microsoft Edge — saved sessions",
+      "description": "The tab and window state Edge restores after a crash or a \"continue where you left off\" start.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [ { "base": "LocalAppData", "path": "Microsoft\\Edge\\User Data\\*\\Sessions" } ]
+    },
+    {
+      "id": "chrome-cache",
+      "group": "Browsers",
+      "name": "Google Chrome — cache",
+      "description": "Downloaded page content, compiled scripts, GPU shaders and service-worker storage, for every Chrome profile.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Cache" },
+        { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\GPUCache" },
+        { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "chrome-history",
+      "group": "Browsers",
+      "name": "Google Chrome — browsing history",
+      "description": "Visited pages, downloads and address-bar suggestions. Bookmarks and saved passwords are not touched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] } ]
+    },
+    {
+      "id": "chrome-cookies",
+      "group": "Browsers",
+      "name": "Google Chrome — cookies",
+      "description": "Every cookie in every Chrome profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [ { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Network\\Cookies", "tables": [ "cookies" ] } ]
+    },
+    {
+      "id": "chrome-formdata",
+      "group": "Browsers",
+      "name": "Google Chrome — form data",
+      "description": "Saved form entries and address autofill profiles. Payment cards and passwords are left alone.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] } ]
+    },
+    {
+      "id": "chrome-sessions",
+      "group": "Browsers",
+      "name": "Google Chrome — saved sessions",
+      "description": "The tab and window state Chrome restores after a crash or a \"continue where you left off\" start.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [ { "base": "LocalAppData", "path": "Google\\Chrome\\User Data\\*\\Sessions" } ]
+    },
+    {
+      "id": "brave-cache",
+      "group": "Browsers",
+      "name": "Brave — cache",
+      "description": "Downloaded page content, compiled scripts, GPU shaders and service-worker storage, for every Brave profile.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Cache" },
+        { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\GPUCache" },
+        { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "brave-history",
+      "group": "Browsers",
+      "name": "Brave — browsing history",
+      "description": "Visited pages, downloads and address-bar suggestions. Bookmarks and saved passwords are not touched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] } ]
+    },
+    {
+      "id": "brave-cookies",
+      "group": "Browsers",
+      "name": "Brave — cookies",
+      "description": "Every cookie in every Brave profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [ { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Network\\Cookies", "tables": [ "cookies" ] } ]
+    },
+    {
+      "id": "brave-formdata",
+      "group": "Browsers",
+      "name": "Brave — form data",
+      "description": "Saved form entries and address autofill profiles. Payment cards and passwords are left alone.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] } ]
+    },
+    {
+      "id": "brave-sessions",
+      "group": "Browsers",
+      "name": "Brave — saved sessions",
+      "description": "The tab and window state Brave restores after a crash or a \"continue where you left off\" start.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [ { "base": "LocalAppData", "path": "BraveSoftware\\Brave-Browser\\User Data\\*\\Sessions" } ]
+    },
+    {
+      "id": "vivaldi-cache",
+      "group": "Browsers",
+      "name": "Vivaldi — cache",
+      "description": "Downloaded page content, compiled scripts, GPU shaders and service-worker storage, for every Vivaldi profile.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Cache" },
+        { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\GPUCache" },
+        { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "vivaldi-history",
+      "group": "Browsers",
+      "name": "Vivaldi — browsing history",
+      "description": "Visited pages, downloads and address-bar suggestions. Bookmarks and saved passwords are not touched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] } ]
+    },
+    {
+      "id": "vivaldi-cookies",
+      "group": "Browsers",
+      "name": "Vivaldi — cookies",
+      "description": "Every cookie in every Vivaldi profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [ { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Network\\Cookies", "tables": [ "cookies" ] } ]
+    },
+    {
+      "id": "vivaldi-formdata",
+      "group": "Browsers",
+      "name": "Vivaldi — form data",
+      "description": "Saved form entries and address autofill profiles. Payment cards and passwords are left alone.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] } ]
+    },
+    {
+      "id": "vivaldi-sessions",
+      "group": "Browsers",
+      "name": "Vivaldi — saved sessions",
+      "description": "The tab and window state Vivaldi restores after a crash or a \"continue where you left off\" start.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [ { "base": "LocalAppData", "path": "Vivaldi\\User Data\\*\\Sessions" } ]
+    },
+    {
+      "id": "opera-cache",
+      "group": "Browsers",
+      "name": "Opera — cache",
+      "description": "Downloaded page content, compiled scripts, GPU shaders and service-worker storage for the Opera profile.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Opera Software\\Opera Stable\\Cache" },
+        { "base": "LocalAppData", "path": "Opera Software\\Opera Stable\\Code Cache" },
+        { "base": "LocalAppData", "path": "Opera Software\\Opera Stable\\GPUCache" },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\Service Worker\\CacheStorage" },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\*\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "opera-history",
+      "group": "Browsers",
+      "name": "Opera — browsing history",
+      "description": "Visited pages, downloads and address-bar suggestions. Bookmarks and saved passwords are not touched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\*\\History", "tables": [ "urls", "visits", "visit_source", "keyword_search_terms", "segments", "segment_usage", "downloads", "downloads_url_chains", "downloads_slices" ] }
+      ]
+    },
+    {
+      "id": "opera-cookies",
+      "group": "Browsers",
+      "name": "Opera — cookies",
+      "description": "Every cookie in the Opera profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\Network\\Cookies", "tables": [ "cookies" ] },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\*\\Network\\Cookies", "tables": [ "cookies" ] }
+      ]
+    },
+    {
+      "id": "opera-formdata",
+      "group": "Browsers",
+      "name": "Opera — form data",
+      "description": "Saved form entries and address autofill profiles. Payment cards and passwords are left alone.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\*\\Web Data", "tables": [ "autofill", "autofill_profiles", "autofill_profile_names", "autofill_profile_emails", "autofill_profile_phones", "autofill_profile_addresses" ] }
+      ]
+    },
+    {
+      "id": "opera-sessions",
+      "group": "Browsers",
+      "name": "Opera — saved sessions",
+      "description": "The tab and window state Opera restores after a crash or a \"continue where you left off\" start.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\Sessions" },
+        { "base": "RoamingAppData", "path": "Opera Software\\Opera Stable\\*\\Sessions" }
+      ]
+    },
+    {
+      "id": "firefox-cache",
+      "group": "Browsers",
+      "name": "Firefox — cache",
+      "description": "The cache2 store every Firefox profile writes downloaded content into.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\cache2" },
+        { "base": "LocalAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\startupCache" }
+      ]
+    },
+    {
+      "id": "firefox-history",
+      "group": "Browsers",
+      "name": "Firefox — browsing history",
+      "description": "Page visits and typed-address history from places.sqlite. Bookmarks live in the same database and are deliberately left in place: only the pages nothing else refers to are removed.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "RoamingAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\places.sqlite", "tables": [ "moz_historyvisits", "moz_inputhistory" ], "where": { "moz_places": "foreign_count = 0" } } ]
+    },
+    {
+      "id": "firefox-cookies",
+      "group": "Browsers",
+      "name": "Firefox — cookies",
+      "description": "Every cookie in every Firefox profile.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "caution": "You will be signed out of the websites you are signed in to.",
+      "locations": [ { "base": "RoamingAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\cookies.sqlite", "tables": [ "moz_cookies" ] } ]
+    },
+    {
+      "id": "firefox-formdata",
+      "group": "Browsers",
+      "name": "Firefox — form history",
+      "description": "Text you have typed into web forms and Firefox has offered back to you since. Saved logins are in a different file and are untouched.",
+      "safety": "Optional",
+      "method": "SqliteDelete",
+      "locations": [ { "base": "RoamingAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite", "tables": [ "moz_formhistory", "moz_deleted_formhistory" ] } ]
+    },
+    {
+      "id": "firefox-sessions",
+      "group": "Browsers",
+      "name": "Firefox — session backups",
+      "description": "The rolling session backups Firefox keeps so it can restore your windows and tabs.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Open tabs from the last session can no longer be restored.",
+      "locations": [ { "base": "RoamingAppData", "path": "Mozilla\\Firefox\\Profiles\\*\\sessionstore-backups" } ]
+    },
+
+    {
+      "id": "app-teams-classic",
+      "group": "Applications",
+      "name": "Microsoft Teams (classic) cache",
+      "description": "The Electron caches of the classic Teams desktop client. Teams rebuilds them on the next start.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Microsoft\\Teams\\Cache" },
+        { "base": "RoamingAppData", "path": "Microsoft\\Teams\\Code Cache" },
+        { "base": "RoamingAppData", "path": "Microsoft\\Teams\\GPUCache" },
+        { "base": "RoamingAppData", "path": "Microsoft\\Teams\\blob_storage" },
+        { "base": "RoamingAppData", "path": "Microsoft\\Teams\\tmp" }
+      ]
+    },
+    {
+      "id": "app-teams-new",
+      "group": "Applications",
+      "name": "Microsoft Teams (new) cache",
+      "description": "The WebView2 cache of the current Teams app, under its packaged local cache folder.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Cache" },
+        { "base": "LocalAppData", "path": "Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\GPUCache" }
+      ]
+    },
+    {
+      "id": "app-discord",
+      "group": "Applications",
+      "name": "Discord cache",
+      "description": "Discord's Electron caches: downloaded assets, compiled scripts and GPU shaders.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "discord\\Cache" },
+        { "base": "RoamingAppData", "path": "discord\\Code Cache" },
+        { "base": "RoamingAppData", "path": "discord\\GPUCache" }
+      ]
+    },
+    {
+      "id": "app-slack",
+      "group": "Applications",
+      "name": "Slack cache",
+      "description": "Slack's Electron caches and service-worker storage. Messages are on the server, not here.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Slack\\Cache" },
+        { "base": "RoamingAppData", "path": "Slack\\Code Cache" },
+        { "base": "RoamingAppData", "path": "Slack\\GPUCache" },
+        { "base": "RoamingAppData", "path": "Slack\\Service Worker\\CacheStorage" }
+      ]
+    },
+    {
+      "id": "app-spotify",
+      "group": "Applications",
+      "name": "Spotify cache",
+      "description": "Streamed audio Spotify keeps so replaying a track costs no bandwidth. Downloads you marked for offline use are stored separately.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Spotify\\Data" },
+        { "base": "LocalAppData", "path": "Spotify\\Browser" },
+        { "base": "LocalAppData", "path": "Packages\\SpotifyAB.SpotifyMusic_zpdnekdrzrea0\\LocalCache\\Spotify\\Data" }
+      ]
+    },
+    {
+      "id": "app-steam",
+      "group": "Applications",
+      "name": "Steam web cache",
+      "description": "The cache behind Steam's store and library pages. Installed games are not affected.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Steam\\htmlcache" },
+        { "base": "LocalAppData", "path": "Steam\\htmlcache" }
+      ]
+    },
+    {
+      "id": "app-adobe-media",
+      "group": "Applications",
+      "name": "Adobe media cache",
+      "description": "Conformed audio and peak files Premiere Pro and After Effects generate while you work. They are rebuilt when a project is reopened.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Reopening a large project takes longer once, while the cache is rebuilt.",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Adobe\\Common\\Media Cache Files" },
+        { "base": "RoamingAppData", "path": "Adobe\\Common\\Media Cache" },
+        { "base": "RoamingAppData", "path": "Adobe\\Common\\Peak Files" }
+      ]
+    },
+    {
+      "id": "app-office-cache",
+      "group": "Applications",
+      "name": "Microsoft Office document cache",
+      "description": "The Office Upload Center's copies of documents synced to OneDrive or SharePoint, plus the web service cache.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "Documents with unsynced changes should be closed and synced first.",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\Office\\16.0\\OfficeFileCache" },
+        { "base": "LocalAppData", "path": "Microsoft\\Office\\16.0\\WebServiceCache" }
+      ]
+    },
+    {
+      "id": "app-vscode",
+      "group": "Applications",
+      "name": "Visual Studio Code cache and logs",
+      "description": "VS Code's Electron caches, its compiled-extension cache and its rolling log folder. Settings and extensions are untouched.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Code\\Cache" },
+        { "base": "RoamingAppData", "path": "Code\\CachedData" },
+        { "base": "RoamingAppData", "path": "Code\\Code Cache" },
+        { "base": "RoamingAppData", "path": "Code\\GPUCache" },
+        { "base": "RoamingAppData", "path": "Code\\logs" }
+      ]
+    },
+    {
+      "id": "app-zoom",
+      "group": "Applications",
+      "name": "Zoom logs and data cache",
+      "description": "Zoom's diagnostic logs and its local image cache.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "RoamingAppData", "path": "Zoom\\logs" },
+        { "base": "RoamingAppData", "path": "Zoom\\data\\Emoji" }
+      ]
+    },
+    {
+      "id": "app-onedrive-logs",
+      "group": "Applications",
+      "name": "OneDrive logs",
+      "description": "OneDrive's sync trace logs. Sync state and your files are elsewhere and are not affected.",
+      "safety": "Optional",
+      "method": "DeleteFiles",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\OneDrive\\logs", "pattern": "*.odl" },
+        { "base": "LocalAppData", "path": "Microsoft\\OneDrive\\logs", "pattern": "*.log" },
+        { "base": "LocalAppData", "path": "Microsoft\\OneDrive\\setup\\logs", "pattern": "*.*" }
+      ]
+    },
+    {
+      "id": "app-nvidia-cache",
+      "group": "Applications",
+      "name": "NVIDIA shader cache",
+      "description": "Shaders the NVIDIA driver compiled for games and applications. They are recompiled on demand.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "NVIDIA\\DXCache" },
+        { "base": "LocalAppData", "path": "NVIDIA\\GLCache" },
+        { "base": "LocalAppData", "path": "NVIDIA Corporation\\NV_Cache" },
+        { "base": "ProgramData", "path": "NVIDIA Corporation\\NV_Cache" }
+      ]
+    },
+    {
+      "id": "app-amd-cache",
+      "group": "Applications",
+      "name": "AMD shader cache",
+      "description": "Shaders the AMD driver compiled for games and applications. They are recompiled on demand.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "AMD\\DxCache" },
+        { "base": "LocalAppData", "path": "AMD\\DxcCache" },
+        { "base": "LocalAppData", "path": "AMD\\GLCache" },
+        { "base": "LocalAppData", "path": "AMD\\VkCache" }
+      ]
+    },
+    {
+      "id": "app-intel-cache",
+      "group": "Applications",
+      "name": "Intel graphics shader cache",
+      "description": "The Intel graphics driver's compiled shader cache.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Intel\\ShaderCache" },
+        { "base": "ProgramData", "path": "Intel\\ShaderCache" }
+      ]
+    },
+    {
+      "id": "app-store-cache",
+      "group": "Applications",
+      "name": "Microsoft Store cache",
+      "description": "The Store app's local cache of listings and images. This is what wsreset.exe clears.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "locations": [ { "base": "LocalAppData", "path": "Packages\\Microsoft.WindowsStore_8wekyb3d8bbwe\\LocalCache" } ]
+    },
+    {
+      "id": "app-webview2",
+      "group": "Applications",
+      "name": "WebView2 runtime cache",
+      "description": "The shared Edge WebView2 cache used by desktop applications that embed a browser.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "LocalAppData", "path": "Microsoft\\EdgeWebView\\User Data\\*\\Cache" },
+        { "base": "LocalAppData", "path": "Microsoft\\EdgeWebView\\User Data\\*\\Code Cache" },
+        { "base": "LocalAppData", "path": "Microsoft\\EdgeWebView\\User Data\\*\\GPUCache" }
+      ]
+    },
+    {
+      "id": "app-winget-cache",
+      "group": "Applications",
+      "name": "winget download cache",
+      "description": "Installer packages Windows Package Manager downloaded and has already used.",
+      "safety": "Recommended",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "Temp", "path": "WinGet" },
+        { "base": "LocalAppData", "path": "Packages\\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\\LocalState\\Logs" }
+      ]
+    },
+    {
+      "id": "app-pip-cache",
+      "group": "Applications",
+      "name": "pip package cache",
+      "description": "Python wheels pip keeps so a reinstall does not re-download them.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "The next pip install downloads from the internet again.",
+      "locations": [ { "base": "LocalAppData", "path": "pip\\cache" } ]
+    },
+    {
+      "id": "app-npm-cache",
+      "group": "Applications",
+      "name": "npm and Yarn package caches",
+      "description": "Packages the Node tooling keeps so an install does not re-download them.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "caution": "The next install downloads from the registry again.",
+      "locations": [
+        { "base": "RoamingAppData", "path": "npm-cache\\_cacache" },
+        { "base": "LocalAppData", "path": "npm-cache\\_cacache" },
+        { "base": "LocalAppData", "path": "Yarn\\Cache" }
+      ]
+    },
+
+    {
+      "id": "slim-sample-media",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Windows sample media",
+      "description": "The sample music, pictures and videos shipped in the public profile.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "locations": [
+        { "base": "Public", "path": "Music\\Sample Music" },
+        { "base": "Public", "path": "Pictures\\Sample Pictures" },
+        { "base": "Public", "path": "Videos\\Sample Videos" },
+        { "base": "Public", "path": "Recorded TV\\Sample Media" }
+      ]
+    },
+    {
+      "id": "slim-wallpapers",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Extra desktop wallpapers",
+      "description": "The wallpaper and lock-screen image library Windows ships with. Your current wallpaper is a copy and stays where it is.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "caution": "The wallpaper picker in Settings will have fewer pictures in it.",
+      "locations": [
+        { "base": "Windows", "path": "Web\\Wallpaper" },
+        { "base": "Windows", "path": "Web\\4K\\Wallpaper" }
+      ]
+    },
+    {
+      "id": "slim-help",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Offline help files",
+      "description": "The legacy offline help content under %WinDir%\\Help. Modern help is online.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "locations": [ { "base": "Windows", "path": "Help" } ]
+    },
+    {
+      "id": "slim-ime",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Unused input method editors",
+      "description": "The East Asian input-method dictionaries under %WinDir%\\IME.",
+      "safety": "Advanced",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "caution": "Remove these only if you never type Chinese, Japanese or Korean on this device. Add the language again in Settings to get them back.",
+      "locations": [ { "base": "Windows", "path": "IME" } ]
+    },
+    {
+      "id": "slim-softwaredistribution",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Windows Update download cache",
+      "description": "Update packages Windows has already installed. The services that hold the folder open — Windows Update, BITS, the cryptographic service and Delivery Optimization — are stopped first and only the ones that actually stopped are started again afterwards.",
+      "safety": "Optional",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "caution": "Windows Update is briefly unavailable while this runs, and the next update check rebuilds its working data, which takes a little longer than usual.",
+      "locations": [ { "base": "Windows", "path": "SoftwareDistribution\\Download" } ]
+    },
+    {
+      "id": "slim-patchcache",
+      "group": "Slimming",
+      "tab": "slimming",
+      "name": "Windows Installer patch cache",
+      "description": "The baseline files Windows Installer keeps under $PatchCache$ so a patched product can be repaired without the original media.",
+      "safety": "Advanced",
+      "method": "EmptyFolder",
+      "needsAdmin": true,
+      "caution": "Repairing or uninstalling a patched application may then ask for its original installer.",
+      "locations": [ { "base": "Windows", "path": "Installer\\$PatchCache$" } ]
+    }
+  ],
+
+  "sweep": [
+    { "id": "sweep-zero", "name": "Zero-byte files", "description": "Files with no content at all. Some applications create them as markers, so review before deleting.", "mask": "*", "zeroLengthOnly": true, "safety": "Optional" },
+    { "id": "sweep-tmp", "name": "Temporary files (*.tmp)", "description": "The classic temporary-file extension, left behind when a program did not clean up after itself.", "mask": "*.tmp", "safety": "Recommended" },
+    { "id": "sweep-temp", "name": "Temporary files (*.temp)", "description": "The spelled-out variant of the same thing.", "mask": "*.temp", "safety": "Recommended" },
+    { "id": "sweep-log", "name": "Log files (*.log)", "description": "Application log files. Useful while troubleshooting, disposable afterwards.", "mask": "*.log", "safety": "Optional" },
+    { "id": "sweep-bak", "name": "Backup copies (*.bak)", "description": "Copies an application made before overwriting a file.", "mask": "*.bak", "safety": "Optional" },
+    { "id": "sweep-old", "name": "Superseded copies (*.old)", "description": "Files renamed out of the way when something replaced them.", "mask": "*.old", "safety": "Optional" },
+    { "id": "sweep-dmp", "name": "Crash dumps (*.dmp)", "description": "Memory images written when a program stopped responding.", "mask": "*.dmp", "safety": "Optional" },
+    { "id": "sweep-chk", "name": "chkdsk fragments (*.chk)", "description": "Fragments chkdsk recovered from a damaged file system, in FOUND.000 style folders.", "mask": "*.chk", "safety": "Optional" },
+    { "id": "sweep-gid", "name": "Help index files (*.gid)", "description": "Index files the legacy WinHelp viewer builds next to a help file.", "mask": "*.gid", "safety": "Optional" },
+    { "id": "sweep-officelock", "name": "Office lock files (~$*)", "description": "The owner files Word, Excel and PowerPoint create while a document is open, sometimes left behind after a crash.", "mask": "~$*", "safety": "Optional", "caution": "Close the document first: a live lock file belongs to an open file." },
+    { "id": "sweep-wbk", "name": "Word backup copies (*.wbk)", "description": "The \"always create backup copy\" files Word writes beside a document.", "mask": "*.wbk", "safety": "Optional" },
+    { "id": "sweep-installlog", "name": "Install error logs", "description": "The error logs installers leave in temporary folders when a setup failed.", "mask": "*.log.err", "safety": "Optional" },
+    { "id": "sweep-msi-log", "name": "Windows Installer logs (MSI*.LOG)", "description": "The verbose logs Windows Installer writes into the temporary folder.", "mask": "MSI*.LOG", "safety": "Optional" }
+  ]
+}

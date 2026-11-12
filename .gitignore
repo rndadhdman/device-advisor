@@ -1,0 +1,17 @@
+bin/
+obj/
+dist/
+publish/
+out/
+logs/
+*.user
+*.suo
+.vs/
+
+# Local only: development notes, and self-test reports, which describe the PC they ran on.
+Docs/*
+!Docs/theme.md
+SELFTEST*.md
+
+# WiX extension DLLs: an optional local copy for offline builds; build-release.ps1 fetches them when missing.
+Installer/extensions/

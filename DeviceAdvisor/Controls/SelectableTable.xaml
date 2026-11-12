@@ -1,0 +1,90 @@
+<UserControl x:Class="DeviceAdvisor.Controls.SelectableTable"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DeviceAdvisor.Controls">
+    <UserControl.Resources>
+        <local:StatusToBrushConverter x:Key="StatusBrush" />
+        <local:BandToBrushConverter x:Key="BandBrush" />
+        <local:StatusToVisibilityConverter x:Key="StatusVis" />
+        <local:BoolToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Long paths are trimmed rather than wrapped, so a row stays one line high. -->
+        <Style x:Key="TrimCellText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+        </Style>
+
+        <!-- Checkbox column. Group headers and the column header show indeterminate while partly ticked, but a click
+             never lands on indeterminate: partly or not ticked becomes ticked, ticked becomes clear. -->
+        <DataTemplate x:Key="CheckCellTemplate">
+            <local:SelectAllCheckBox Margin="2,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                     IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                     IsEnabled="{Binding IsSelectable}"
+                                     ToolTip="{Binding DisabledReason}"
+                                     Focusable="False" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="CheckHeaderTemplate">
+            <local:SelectAllCheckBox Margin="2,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                     IsChecked="{Binding HeaderChecked, Mode=TwoWay}"
+                                     ToolTip="Select or clear everything in this list (rows hidden by a filter are left alone)" Focusable="False" />
+        </DataTemplate>
+
+        <!-- Name column: chevron and summary for groups, indent and status dot for items. -->
+        <DataTemplate x:Key="NameCellTemplate">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Colour stripe: duplicate groups and their rows share a band so the blocks read apart -->
+                <Border Width="3" Margin="0,1,7,1" CornerRadius="2" Background="{Binding Band, Converter={StaticResource BandBrush}}"
+                        Visibility="{Binding HasBand, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="{Binding Chevron}" FontFamily="{StaticResource IconFont}" FontSize="10" Width="16"
+                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                           Visibility="{Binding IsGroup, Converter={StaticResource BoolToVis}}" />
+                <Border Width="{Binding Indent}" />
+                <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center"
+                         Fill="{Binding Status, Converter={StaticResource StatusBrush}}"
+                         Visibility="{Binding Status, Converter={StaticResource StatusVis}}" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{Binding Status, Converter={StaticResource StatusBrush}, ConverterParameter=text}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <!-- The tooltip carries the whole line when a narrow Rule column cuts it off ("13 need administrator"). -->
+                <TextBlock Text="{Binding Summary}" ToolTip="{Binding Summary}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource FaintBrush}"
+                           Visibility="{Binding HasSummary, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <DataGrid x:Name="Grid"
+                  Style="{StaticResource FluentDataGrid}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  CanUserSortColumns="True"
+                  CanUserReorderColumns="False"
+                  CanUserResizeColumns="True"
+                  CanUserAddRows="False"
+                  SelectionMode="Single"
+                  MaxHeight="620"
+                  VerticalScrollBarVisibility="Auto"
+                  EnableRowVirtualization="True"
+                  ScrollViewer.CanContentScroll="True"
+                  VirtualizingPanel.VirtualizationMode="Standard"
+                  Sorting="OnSorting"
+                  MouseLeftButtonUp="OnMouseLeftButtonUp"
+                  MouseDoubleClick="OnDoubleClick"
+                  PreviewKeyDown="OnPreviewKeyDown"
+                  PreviewMouseWheel="OnPreviewMouseWheel" />
+        <TextBlock x:Name="CountText" Margin="0,8,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

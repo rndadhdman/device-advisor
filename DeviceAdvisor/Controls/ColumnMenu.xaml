@@ -1,0 +1,52 @@
+<UserControl x:Class="DeviceAdvisor.Controls.ColumnMenu"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DeviceAdvisor.Controls"
+             FontFamily="{StaticResource AppFont}" FontSize="13" Foreground="{DynamicResource InkBrush}"
+             TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True"
+             PreviewKeyDown="OnPreviewKeyDown">
+    <!-- The card floats over the grid, so it is one of the few things that casts a shadow; the margin leaves room for it. -->
+    <Border x:Name="Card" Margin="12" Width="260" Background="{DynamicResource CardBrush}"
+            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="4,6">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.16" Color="Black" />
+        </Border.Effect>
+        <StackPanel>
+            <Button x:Name="SortAscendingButton" Style="{StaticResource ColumnMenuItem}" Tag="&#xE70E;" Content="Sort A to Z" Click="OnSortAscending" />
+            <Button x:Name="SortDescendingButton" Style="{StaticResource ColumnMenuItem}" Tag="&#xE70D;" Content="Sort Z to A" Click="OnSortDescending" />
+            <Button x:Name="ClearSortButton" Style="{StaticResource ColumnMenuItem}" Tag="&#xE894;" Content="Clear sort" Click="OnClearSort" />
+
+            <Border Height="1" Margin="-4,6" Background="{DynamicResource LineSoftBrush}" />
+
+            <TextBlock Text="Filter by value" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FaintBrush}" Margin="8,2,8,6" />
+            <TextBox x:Name="SearchValues" Style="{StaticResource SearchBox}" Width="Auto" Margin="4,0,4,6" Tag="Search values"
+                     TextChanged="OnSearchChanged" />
+
+            <local:SelectAllCheckBox x:Name="SelectAllBox" Margin="8,4,8,2" Click="OnSelectAllClick" Focusable="False">
+                <TextBlock Text="(Select all)" />
+            </local:SelectAllCheckBox>
+            <ListBox x:Name="ValueList" MaxHeight="240" Margin="0,2,0,0" Padding="0" BorderThickness="0" Background="Transparent"
+                     ItemContainerStyle="{StaticResource ColumnMenuValueItem}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="True"
+                     VirtualizingPanel.IsVirtualizing="True"
+                     VirtualizingPanel.VirtualizationMode="Recycling"
+                     KeyboardNavigation.TabNavigation="Once"
+                     ButtonBase.Click="OnValueClick">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:ColumnMenuValue}">
+                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Focusable="False" ToolTip="{Binding Display}">
+                            <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                        </CheckBox>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="ListNote" FontSize="11" Foreground="{DynamicResource FaintBrush}" Margin="8,6,8,0" TextWrapping="Wrap" Visibility="Collapsed" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="4,12,4,2">
+                <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Content="Apply" FontSize="13" Padding="16,5" Click="OnApply" />
+                <Button x:Name="ClearFilterButton" Style="{StaticResource SecondaryButton}" Content="Clear filter" FontSize="13" Padding="12,5" Margin="8,0,0,0" Click="OnClearFilter" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

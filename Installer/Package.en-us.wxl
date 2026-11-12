@@ -1,0 +1,9 @@
+<!-- English strings for the Device Advisor installer (the WixUI dialogs bring their own). -->
+<WixLocalization Culture="en-US" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="DowngradeError" Value="A newer version of [ProductName] is already installed. Uninstall it first from Settings &gt; Apps if you want this older version." />
+  <String Id="WindowsTooOld" Value="[ProductName] needs Windows 10 or later." />
+  <String Id="ShortcutDescription" Value="Windows hardware, software and security audit" />
+  <String Id="DesktopShortcutCheckbox" Value="Add a shortcut to the desktop" />
+  <String Id="DataFolderNote" Value="Reports, settings, backups and scan history are kept per user in %LocalAppData%\DeviceAdvisor. Uninstalling removes the program, not that folder." />
+  <String Id="LaunchCheckbox" Value="Launch Device Advisor" />
+</WixLocalization>

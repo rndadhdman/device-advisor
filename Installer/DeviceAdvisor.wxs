@@ -1,0 +1,97 @@
+<!--
+  Device Advisor Windows installer (WiX Toolset v5). Built by build-release.ps1, which passes:
+    ExeFile    the self-contained single-file DeviceAdvisor.exe from dotnet publish -c Release
+    IconFile   Assets\app.ico from the project
+    Version    four-part numeric version (1.0.0 -> 1.0.0.0)
+  Per-machine, x64, installs one file to "Program Files\Device Advisor". User data stays in
+  %LocalAppData%\DeviceAdvisor: the installed copy has no portable.txt, and an exe under Program Files logs there too,
+  so uninstall removes the program and its shortcuts and nothing the app wrote for the user.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!-- UpgradeCode: generated once on 2026-11-12. NEVER change it: every future MSI must carry the same value so that
+       Windows Installer recognises it as the same product and upgrades in place. -->
+  <Package Name="Device Advisor"
+           Manufacturer="Device Advisor"
+           Version="$(Version)"
+           UpgradeCode="86BBE904-678F-4AF5-8717-0FE4410991D9"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Compressed="yes"
+           Language="1033">
+
+    <SummaryInformation Description="Device Advisor $(Version) installer" Manufacturer="Device Advisor" />
+
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- The bundled .NET 8 runtime needs Windows 10 or later. Windows Installer reports 603 for both Windows 8.1 and
+         Windows 10/11, so this stops Windows 7 and 8 outright; the x64 package already refuses 32-bit Windows. -->
+    <Launch Condition="Installed OR VersionNT >= 603" Message="!(loc.WindowsTooOld)" />
+
+    <!-- Settings > Apps: icon, install folder, no Modify (there is nothing to choose); Repair puts the exe back. -->
+    <Icon Id="AppIcon.ico" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="!(loc.ShortcutDescription)" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
+
+    <!-- Optional desktop shortcut: off by default; the checkbox on the folder dialog sets it, or pass
+         INSTALLDESKTOPSHORTCUT=1 on the msiexec command line. -->
+    <Property Id="INSTALLDESKTOPSHORTCUT" Secure="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Device Advisor" />
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Device Advisor" AllowAbsent="no">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- UI: Welcome, folder choice with a desktop-shortcut checkbox, Ready, Progress, Finish with "Launch". See UI.wxs. -->
+    <UIRef Id="DaUI_InstallDir" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(DialogBmp)" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchCheckbox)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <!-- "Launch Device Advisor" on the final dialog. It runs from the (non-elevated) UI process; the app's manifest asks
+         for administrator rights when the account has them, so Windows shows its usual prompt. -->
+    <Property Id="WixShellExecTarget" Value="[#DeviceAdvisorExe]" />
+    <CustomAction Id="LaunchApplication" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <!-- The whole app is one self-contained file. -->
+    <Component Id="MainExecutable" Directory="INSTALLFOLDER">
+      <File Id="DeviceAdvisorExe" Source="$(ExeFile)" Name="DeviceAdvisor.exe" KeyPath="yes" />
+    </Component>
+
+    <!-- Shortcuts: per-machine, so they go to the all-users Start menu and the public desktop. A shortcut cannot be a
+         key path, and Windows Installer's ICE38/ICE43/ICE57 rules want a per-user (HKCU) one for shortcut folders, so each
+         component writes a marker value under HKCU\Software\Device Advisor\Installer (removed again on uninstall). The
+         targets are spelled out rather than [#file] so the shortcut components do not reference another component's
+         file (ICE69). -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcutLink" Name="Device Advisor" Description="!(loc.ShortcutDescription)"
+                  Target="[INSTALLFOLDER]DeviceAdvisor.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Device Advisor\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Condition="INSTALLDESKTOPSHORTCUT = 1">
+        <Shortcut Id="DesktopShortcutLink" Name="Device Advisor" Description="!(loc.ShortcutDescription)"
+                  Target="[INSTALLFOLDER]DeviceAdvisor.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Device Advisor\Installer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+  </Fragment>
+</Wix>
