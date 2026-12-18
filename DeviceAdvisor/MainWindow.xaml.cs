@@ -196,6 +196,13 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(dir);
         var cleanOnly = string.Equals(Environment.GetEnvironmentVariable("DEVICEADVISOR_SHOTS_ONLY"), "clean", StringComparison.OrdinalIgnoreCase);
         var index = 0;
+        if (string.Equals(Environment.GetEnvironmentVariable("DEVICEADVISOR_SHOTS_ONLY"), "installer", StringComparison.OrdinalIgnoreCase))
+        {
+            index = await CaptureInstallerAsync(dir, index);
+            Services.Log.Info("screenshots", $"Screenshots finished: {index} page(s) captured to {dir}");
+            Close();
+            return;
+        }
         foreach (var item in cleanOnly ? new List<NavItem>() : _vm.NavItems.Where(n => !n.IsHeader).ToList())
         {
             _vm.SelectedNav = item;
@@ -291,6 +298,7 @@ public partial class MainWindow : Window
         index = await CaptureQuickSearchAsync(dir, index);
         index = await CaptureDuplicateFinderAsync(dir, index);
         index = await CaptureForceDeleteAsync(dir, index);
+        index = await CaptureInstallerAsync(dir, index);
 
         // Blades for a few entity types
         foreach (var key in new[] { "software", "services", "users", "startup", "storage", "compliance", "scanners", "processes", "tasks", "network", "events", "listeners", "certs", "persistence", "extensions" })
@@ -450,6 +458,104 @@ public partial class MainWindow : Window
 
         Services.Log.Info("screenshots", $"Screenshots finished: {index} page(s) captured to {dir}");
         Close();
+    }
+
+    /// <summary>
+    /// The Installer, in light and dark: each tab after the (read-only) inventory, the settings drawer, a catalog app
+    /// blade, an installed package blade and the category picker. --screenshots runs with WinGet read-only and
+    /// auto-update in a throw-away folder (App.UseInstallerTestMode), so nothing here can install anything.
+    /// </summary>
+    private async Task<int> CaptureInstallerAsync(string dir, int index)
+    {
+        _vm.NavigateTo(ViewModels.Apps.InstallerPageViewModel.PageKey);
+        await SettleAsync();
+        if (_vm.CurrentPage is not ViewModels.Apps.InstallerPageViewModel page) return index;
+        await Task.WhenAny(page.CatalogReady, Task.Delay(TimeSpan.FromSeconds(60)));
+        // Showing the page starts the inventory; wait for it (at most three minutes).
+        for (var i = 0; i < 360 && (page.IsRunning || !page.HasInventory); i++) await Task.Delay(500);
+        await SettleAsync();
+        var original = Services.ThemeService.Current;
+        foreach (var theme in new[] { Services.AppTheme.Light, Services.AppTheme.Dark })
+        {
+            Services.ThemeService.Apply(theme);
+            var t = theme == Services.AppTheme.Dark ? "dark" : "light";
+            await page.ShowAsync("featured");
+            foreach (var tab in page.Tabs.ToList())
+            {
+                page.SelectTabCommand.Execute(tab);
+                await SettleAsync();
+                Save(Path.Combine(dir, $"{index:00}-app-install-{tab.Key}-{t}.png"));
+                index++;
+                // The action bar, summary and tab note sit below the table.
+                if (ScrollPage(100000, clamp: true))
+                {
+                    await SettleAsync();
+                    Save(Path.Combine(dir, $"{index:00}-app-install-{tab.Key}-bottom-{t}.png"));
+                    index++;
+                    ScrollPage(0);
+                    await SettleAsync();
+                }
+            }
+            page.SelectTabCommand.Execute(page.Tabs[0]);
+            await page.ShowAsync("category", page.Store?.Categories.FirstOrDefault() ?? "");
+            await SettleAsync();
+            Save(Path.Combine(dir, $"{index:00}-app-install-category-{t}.png"));
+            index++;
+            // All and search are the views that add the Category column.
+            await page.ShowAsync("all");
+            await SettleAsync();
+            Save(Path.Combine(dir, $"{index:00}-app-install-all-{t}.png"));
+            index++;
+            await page.SearchAsync("firefox");
+            await SettleAsync();
+            Save(Path.Combine(dir, $"{index:00}-app-install-search-{t}.png"));
+            index++;
+            await page.SearchAsync("");
+            await page.ShowAsync("featured");
+            await SettleAsync();
+
+            page.IsSettingsOpen = true;
+            await SettleAsync();
+            Save(Path.Combine(dir, $"{index:00}-app-install-settings-{t}.png"));
+            index++;
+            page.IsSettingsOpen = false;
+            await SettleAsync();
+
+            var appRow = page.Tabs[0].Table.Items.FirstOrDefault(r => r.Tag is Models.CatalogApp { Id: "Mozilla.Firefox" })
+                         ?? page.Tabs[0].Table.Items.FirstOrDefault(r => r.Tag is Models.CatalogApp { InWinget: true });
+            if (appRow is not null)
+            {
+                page.OpenRowCommand.Execute(appRow);
+                await SettleAsync();
+                Save(Path.Combine(dir, $"{index:00}-app-install-app-blade-{t}.png"));
+                index++;
+                _vm.CloseBlade();
+                await SettleAsync();
+            }
+            var installedTab = page.Tabs.First(x => x.Key == "installed");
+            var pkgRow = installedTab.Table.Items.FirstOrDefault(r => r.Tag is Models.InstalledPackage { UpdateAvailable: true, FromWinget: true })
+                         ?? installedTab.Table.Items.FirstOrDefault();
+            if (pkgRow is not null)
+            {
+                page.SelectTabCommand.Execute(installedTab);
+                page.OpenRowCommand.Execute(pkgRow);
+                await SettleAsync();
+                Save(Path.Combine(dir, $"{index:00}-app-install-package-blade-{t}.png"));
+                index++;
+                _vm.CloseBlade();
+                await SettleAsync();
+            }
+            _vm.ShowBlade(BladeFactory.InstallerCategoryBlade(_vm, page));
+            await SettleAsync();
+            Save(Path.Combine(dir, $"{index:00}-app-install-categories-blade-{t}.png"));
+            index++;
+            _vm.CloseBlade();
+            await SettleAsync();
+        }
+        Services.ThemeService.Apply(original);
+        page.SelectTabCommand.Execute(page.Tabs[0]);
+        await SettleAsync();
+        return index;
     }
 
     /// <summary>

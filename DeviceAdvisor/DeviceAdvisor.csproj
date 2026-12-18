@@ -46,6 +46,31 @@
     <EmbeddedResource Include="Rules\*.json" />
   </ItemGroup>
 
+  <!-- Installer: the WinGet catalogue (built by Installer\tools\BuildCatalog.py), the worker script and the
+       Microsoft.WinGet.Client module (Windows PowerShell half only, repacked by Installer\tools\Repack-WinGetClient.ps1). -->
+  <PropertyGroup>
+    <WinGetClientZip>Installer\Data\client.zip</WinGetClientZip>
+    <WinGetClientSha512>F5kypQ0w4fxkbWvKMYl9V1Smvaknd7fnsSs8cm4VwRJTu1ZcVSg/IPHDtdiAKMQnwtgf2ogCgTvtMMYZko4tBw==</WinGetClientSha512>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Installer\**" />
+    <EmbeddedResource Include="Installer\Data\Browse.tsv" LogicalName="Installer.Browse.tsv" />
+    <EmbeddedResource Include="Installer\Data\Details.zip" LogicalName="Installer.Details.zip" />
+    <EmbeddedResource Include="Installer\Data\Catalog.txt" LogicalName="Installer.Catalog.txt" />
+    <EmbeddedResource Include="Installer\Data\client.zip" LogicalName="Installer.client.zip" />
+    <EmbeddedResource Include="Installer\Worker.ps1" LogicalName="Installer.Worker.ps1" />
+  </ItemGroup>
+
+  <!-- Refuse to build when the embedded WinGet module is not the reviewed repack. -->
+  <Target Name="VerifyWinGetClient" BeforeTargets="PrepareForBuild">
+    <GetFileHash Files="$(WinGetClientZip)" Algorithm="SHA512" HashEncoding="base64">
+      <Output TaskParameter="Hash" PropertyName="_WinGetClientActualSha512" />
+    </GetFileHash>
+    <!-- Ordinal compare: MSBuild's own != ignores case, and base64 does not. -->
+    <Error Condition="!$([System.String]::Equals('$(_WinGetClientActualSha512)', '$(WinGetClientSha512)'))"
+           Text="$(WinGetClientZip) has SHA-512 $(_WinGetClientActualSha512), expected $(WinGetClientSha512). Repack it with Installer\tools\Repack-WinGetClient.ps1 and update WinGetClientSha512 only after reviewing the change." />
+  </Target>
+
   <!-- QuestPDF copies its bundled Lato font folder next to the exe; the report uses Segoe UI, so drop it to keep a single file. -->
   <Target Name="RemoveLatoFontFromOutput" BeforeTargets="AssignTargetPaths">
     <ItemGroup>

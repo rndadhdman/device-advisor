@@ -109,7 +109,7 @@ Double-click `DeviceAdvisor.exe`. Windows will ask to elevate (the manifest requ
 | Sort and filter a column | Click a column header to sort (sizes, counts and dates compare by value), or open the chevron on any header (`Alt+Down` from the keyboard) for the Excel-style menu: sort A to Z / Z to A, clear sort, and a filter by value with a search box and (Select all). Grouped lists keep each group header above its rows. Ticked rows a filter hides are named in every confirmation |
 | Collapse navigation | Hamburger button in the top bar |
 | Dark mode | Moon button in the top bar (a sun while dark switches back). The whole window, title bar included, recolours in place and the choice is remembered in `apps.json`. `--theme light` or `--theme dark` on the command line overrides it for one run |
-| Open an app | The **Apps** group in the navigation: Disk Cleaner, Quick Search, Duplicate Finder, Force Delete, Driver Finder, Uninstaller, Registry Health |
+| Open an app | The **Apps** group in the navigation: Disk Cleaner, Quick Search, Duplicate Finder, Force Delete, Driver Finder, Installer, Uninstaller, Registry Health |
 | Copy a value | Values in cards are selectable text; tables support `Ctrl+C` |
 | Open the management blade | Double-click any table row (or card row); `Enter` on a selected row; `Esc` closes |
 | Get administrator rights | `Restart as administrator` pill in the top bar when running as a standard user |
@@ -145,8 +145,8 @@ blade reflect the new state.
 | Storage cleanup | Sized cleanup candidates (temp folders, update cache, Recycle Bin, crash dumps, thumbnails, Windows.old…) for the report, each with a jump into the **Disk Cleaner** app, which does the actual cleaning; on-demand "largest folders" analysis of the system drive |
 | Network adapters | Renew DHCP lease, flush DNS, Network Connections |
 | Network tools | Ping, traceroute and DNS lookup as background tasks (pre-filled with the gateway from an adapter blade); Wi-Fi profiles with show password, export and forget |
-| Software (winget) | "Check for upgrades" lists what Windows Package Manager can update; upgrade one package or all at once |
-| Software (NVD) | "Check vulnerabilities" matches recognised applications against the National Vulnerability Database; each result opens a blade listing the CVEs with CVSS scores, links to NVD and a one-click winget upgrade check |
+| Software (updates) | "Open Installer updates" goes to the **Installer** app's Updates tab, the one place for application updates (see [Installer](#installer)) |
+| Software (NVD) | "Check vulnerabilities" matches recognised applications against the National Vulnerability Database; each result opens a blade listing the CVEs with CVSS scores, links to NVD and "Check for an update (Installer)" |
 | Event log | Each event opens with its decoded fields; jump to the account, service or Defender page it concerns, ping the source address, open Reliability Monitor, copy the details |
 | Crashes | The bugcheck's meaning, its four parameters, the probable driver with its version, company and device, Find a newer driver (opens Driver Finder on that device), Open dump folder, Copy details. See [Crash analysis](#crash-analysis) |
 | Certificates | Export (.cer), remove from the store, look up on crt.sh, copy the thumbprint, open Certificate Manager |
@@ -446,6 +446,82 @@ Scans the safe categories only (never the expert or security ones), honours the 
 only lists what it would fix. Exit codes: `0` fixed (or nothing to fix), `1` usage (no `--safe`) or an unexpected
 error, `2` some entries need administrator rights and were left alone, `3` a fix or its backup failed, `4` dry run.
 
+### Installer
+
+The WinGet catalog as a workspace: install applications, several in one go, update and repair what is installed, and
+keep it updated every week. The catalog is embedded (16,653 packages in 20 categories, built from the `winget-pkgs`
+manifests on 2026-12-03) and is read only when the page is first opened. **Featured** lists 157 well-known applications
+by group (the twelve that are not in WinGet, such as WhatsApp or Avast, are shown greyed); **Category…** picks one of
+the 20 categories and lists its 50 most popular, with **Show all** for the rest; **All** lists every package. Language
+editions of one product (Firefox's 88, for example) share a row; the preferred language picks the edition, and the
+blade's **Language edition** list installs any other. The
+search box finds any entry by name or ID (an exact name first, then a package whose ID ends in the word typed, so
+"firefox" lists Mozilla Firefox first), and **Search WinGet online** asks the live source for what is newer than the
+embedded list. Each row shows the publisher, whether it installs for the machine or per user, the latest version and
+what is installed here; the category is shown in All and search results. The installer type and whether every
+installer is marked silent are in the application's blade.
+
+**Install selected** installs the ticked applications one after the other as one background task, silently, from the
+`winget` source; Cancel stops the batch before the next one. The **Installed** tab lists what WinGet sees on this PC,
+with **Update**, **Repair** and **Uninstall**; **Updates** lists what has a newer version, with **Update all**. Every
+install, update and repair asks first, naming each application and its version, creates a restore point before the
+batch (a setting, on by default; administrator only), and writes one line per application to the action log. Each
+application gets its own result: installed, already installed, no update, a restart is needed, or failed with the
+installer's error code. Settings choose the scope (machine-wide when Device Advisor is elevated, or per user) and a
+preferred installer language. As a standard user an application that only has a machine-wide installer cannot be
+ticked, and updates to applications installed for all users are disabled, each with its reason.
+
+**Uninstall** hands over to the **Uninstaller** with the application ticked, so its leftover scan still runs. The
+application is matched to its Uninstaller row by the Apps & features key or Store package WinGet reports, then by the
+product codes and package family in its manifest, then by display name and publisher. An application with no row
+there can be removed with WinGet instead, after a warning that no leftover scan follows.
+
+WinGet is reached through the `Microsoft.WinGet.Client` PowerShell module (1.29.380), embedded in the exe and checked
+against its SHA-512 before every use. Each run extracts it to a temp folder only the current account can open,
+runs it in Windows PowerShell 5.1 and deletes the folder afterwards. Package IDs and languages are checked against a strict
+pattern before anything starts. The module returns structured results, and it works as `SYSTEM`, which the
+weekly run needs and `winget.exe` cannot do.
+
+**Auto-update.** The Auto-update tab turns weekly updating on for every application WinGet can update (excluding the
+ones to leave alone) or only for the ones ticked; Settings set the day and time (Sunday 12:00 by default). The task is
+registered through the Task Scheduler with a weekly trigger that starts at the next occurrence of that day and time; a PC that is off or asleep at that time runs it as soon as
+it can afterwards, on battery too, and a run is stopped after four hours.
+
+Elevated, it registers `DeviceAdvisor-AutoUpdate-Machine`, which runs as `SYSTEM` and updates applications installed
+for all users. Everything it uses is in one folder, `%ProgramFiles%\Device Advisor AutoUpdate`, which Device Advisor
+creates with Administrators as owner and Administrators and SYSTEM full control, Users read only (inheritance off).
+If that folder is already there, it must pass a check before anything is written to it or run from it: not a link or
+junction, owned by Administrators or SYSTEM, and no other account allowed to change it. A folder that fails is never
+taken over, re-permissioned or emptied: auto-update refuses with a message saying why, and the weekly run does nothing.
+As a standard user it registers `DeviceAdvisor-AutoUpdate-User-<account SID>`, which runs as you, with its files in
+`%LocalAppData%\DeviceAdvisor\AutoUpdate`; the machine-wide state is shown read-only. An administrator account running
+Device Advisor without elevation cannot use the per-user task (Windows will not start Device Advisor from a task
+without elevation on such an account), so there the page asks for a restart as administrator. While auto-update is off,
+the day, time and application choices are kept with Device Advisor's other settings, and no AutoUpdate folder is made.
+
+The installed copy runs from Program Files, provided no other account can change the exe or its folders (otherwise it is treated like a portable copy). A portable copy is copied into the AutoUpdate folder for the task to run:
+the copy is read from the running program itself (Device Advisor checks the file it opened is the image it is running
+from, and refuses otherwise), and an elevated start replaces it when the exe is newer, or leaves it for the next start
+if the weekly run is using it. Switching to an installed copy removes the staged one. Unlike the rest of a portable
+copy, it stays on the PC until auto-update is turned off. **Run now** runs one cycle in the window. Uninstalling the
+MSI turns everything off.
+
+```bash
+DeviceAdvisor.exe --winget-autoupdate
+DeviceAdvisor.exe --winget-autoupdate-off
+```
+
+`--winget-autoupdate` is what the task runs: it reads the inventory, updates the covered applications that have an
+update (one failing does not stop the rest) and records the result in `autoupdate.json`, with no window. Exit codes:
+`0` done (or nothing to update, or auto-update is off), `3` failed (or the machine folder failed its check, in which
+case nothing runs), `3010` done and a restart is needed. `--winget-autoupdate-off` removes the tasks (the machine one
+when elevated or `SYSTEM`; as `SYSTEM` every account's per-user task, otherwise only this account's), then Device Advisor's own files in the AutoUpdate folders by name
+(the staged exe, `autoupdate.json`, the logs and `actions.log`) and each folder once it is empty; anything else in them
+is left, and a machine folder that fails the check is not touched. The MSI runs it on a full uninstall. Run as `SYSTEM`,
+neither writes into a user profile: the weekly run logs to the machine folder's `logs` and its action-log lines to
+`actions.log` there, and `--winget-autoupdate-off` logs to the system temp folder (`DeviceAdvisor\logs`). A per-user
+staged copy in another account's profile is left for that account to remove.
+
 ### Uninstaller
 
 The Software page's applications as a workspace: desktop applications and Store apps with their size, publisher,
@@ -582,7 +658,7 @@ the message; an exception follows on lines indented by four spaces, with its sta
 opens with `==== Device Advisor <version> · started … · pid N ====` and a header (exe path, arguments, elevation,
 Windows build, .NET, culture, log path, and the last line the previous session wrote) and closes with
 `==== exited (code N) after 1m 23s … ====`. A run with no closing line did not exit cleanly. The headless modes
-(`--export`, `--clean`, `--force-delete`, `--registry-clean`, `--selftest`, `--screenshots`) log their start, result and exit code to the
+(`--export`, `--clean`, `--force-delete`, `--registry-clean`, `--winget-autoupdate`, `--winget-autoupdate-off`, `--selftest`, `--screenshots`) log their start, result and exit code to the
 same file. The file is opened for each batch with an append-only handle (`FILE_APPEND_DATA`), so Windows puts every
 write at the end of the file in one piece: a second instance, the elevated copy started by "Restart as administrator"
 and a scheduled `--clean` run can all write at the same moment without overwriting each other, and Notepad can keep
@@ -906,6 +982,14 @@ DeviceAdvisor/
                              RegistryHealthService, RegistryTargets (the path parser and its guards)
                              and RegistryBackup (its seam onto the shared .reg export and restore);
                              UninstallerService, UninstallCommands and JobProcess (the Uninstaller)
+  Services/Installer/        The Installer: CatalogStore (the embedded catalog, search, the Uninstaller matcher),
+                             PackageInfo (manifest details), WingetClient (the module, the worker, the read-only guard)
+                             and AutoUpdateManager (settings, the weekly task, the machine folder's permissions)
+  Installer/Data/            Embedded catalog data: Browse.tsv, Details.zip, Catalog.txt (Featured) and client.zip
+                             (Microsoft.WinGet.Client, net48 half only; its SHA-512 is checked at build time)
+  Installer/Worker.ps1       The PowerShell worker the exe runs in Windows PowerShell 5.1
+  Installer/tools/           BuildCatalog.py (rebuilds the catalog data from winget-pkgs) and Repack-WinGetClient.ps1
+                             (not shipped)
   Rules/diskcleaner.json     Embedded Disk Cleaner rule data
   Models/ReportModels.cs     SystemProfile, ReportSection, InfoCard, InfoRow, InfoTable
   Services/ProfileCollector  Runs collectors in parallel, builds findings
@@ -984,6 +1068,17 @@ one collector and registering it in `ProfileCollector.Steps`.
   outside the seed), removal through the backup rail, restore from the Restore Center byte for byte with the key merged
   back — plus "still installed", "cancelled", "failed" and a cancelled batch, and removes everything afterwards. No real
   program's uninstaller is ever started.
+  For the Installer it runs in a test mode switched on inside the process for the whole run (never through
+  environment variables, which an elevated process inherits from the user): WinGet read-only, the Task Scheduler
+  skipped and auto-update in a temp folder; `--screenshots` uses the same mode. It checks the catalog was not read at start-up, its counts (20 categories, 16,653 rows, Featured 157 with
+  145 resolving), that every ID passes the ID pattern and every manifest parses, the Top 50 and Show all lists, search,
+  the module's checksum, extraction and clean-up, and that an install, update, repair or uninstall through the real
+  module is refused before PowerShell starts. AppDeploy's eleven exit-code cases, the batch run and the language and
+  scope pass-through run against a stand-in module the test writes. Live, it reads the inventory and searches online
+  (read-only) and reports how many installed packages match an Uninstaller row. It round-trips `autoupdate.json`,
+  picks candidates from a fake inventory, turns auto-update on and off with a stand-in exe, checks the task arguments,
+  the machine folder's ACL on a temp folder (a junction is refused), the headless verbs, and builds the page and every
+  blade in light and dark. Nothing is installed, removed or registered.
   For HTML and JSON export it checks the extension routing, parses the live JSON back and accounts for every section,
   card, field, table row and finding, honours a section subset, round-trips a hostile synthetic report (markup, quotes,
   emoji, control characters, duplicate and blank column names) exactly through JSON, confirms HTML encodes all of it,

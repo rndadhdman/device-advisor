@@ -3,13 +3,27 @@ using System.Windows;
 using System.Windows.Threading;
 using DeviceAdvisor.Models;
 using DeviceAdvisor.Services;
+using DeviceAdvisor.Services.Installer;
 
 namespace DeviceAdvisor;
 
 public partial class App : Application
 {
+    /// <summary>True for the auto-update verbs: no window, no message box, ever (they may run as SYSTEM in session 0).</summary>
+    private static bool _headless;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
+        // The scheduled auto-update run (and the MSI's clean-up) come first, before anything that assumes a desktop, a
+        // theme or a user profile: as SYSTEM they log to the machine AutoUpdate folder and never read apps.json.
+        var autoVerb = e.Args.FirstOrDefault(a => a.Equals(AutoUpdateManager.RunVerb, StringComparison.OrdinalIgnoreCase) ||
+                                                  a.Equals(AutoUpdateManager.OffVerb, StringComparison.OrdinalIgnoreCase));
+        if (autoVerb is not null)
+        {
+            await RunAutoUpdateVerbAsync(e, autoVerb.ToLowerInvariant());
+            return;
+        }
+
         Log.Init(e.Args);
         // The handlers go on before anything else can throw, so even a startup failure reaches the log.
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -211,12 +225,18 @@ public partial class App : Application
         var screenshotDir = shotsIndex >= 0 && shotsIndex + 1 < args.Length ? Path.GetFullPath(args[shotsIndex + 1]) : null;
         if (screenshotDir is not null) Log.Info("cli", "--screenshots started: " + screenshotDir);
 
+        // Screenshots drive the Installer page too: WinGet may only read, and auto-update stays in a throw-away folder
+        // with Task Scheduler skipped (in-process; never from the environment).
+        if (screenshotDir is not null) UseInstallerTestMode(Path.Combine(screenshotDir, "autoupdate-test"));
+
         // Before the window exists, so it opens in the saved theme rather than switching after it is shown.
         ThemeService.Initialize(args);
         var window = new MainWindow(screenshotDir);
         MainWindow = window;
         window.Show();
         Log.Info("app", "Main window shown");
+        // An elevated start refreshes the machine auto-update task's staged copy when this exe is newer.
+        if (screenshotDir is null) _ = Task.Run(AutoUpdateManager.RefreshStagedCopyAtStartup);
         // Lockup detection runs only while there is a window to lock up; OnExit stops it.
         UiWatchdog.Start(Dispatcher, window.DataContext as ViewModels.MainViewModel);
     }
@@ -240,6 +260,62 @@ public partial class App : Application
         {
             // No standard handles (an ordinary windowed start): nothing to fix.
         }
+    }
+
+    /// <summary>
+    /// DeviceAdvisor.exe --winget-autoupdate: one auto-update cycle (the weekly task), exit 0 / 3 / 3010.
+    /// DeviceAdvisor.exe --winget-autoupdate-off: removes the tasks, the staged copies and Device Advisor's files in the AutoUpdate folders (the MSI
+    /// runs it on removal), exit 0 / 3. Neither shows a window or a message box; every failure goes to the log.
+    /// </summary>
+    private async Task RunAutoUpdateVerbAsync(StartupEventArgs e, string verb)
+    {
+        _headless = true;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            if (AutoUpdateManager.IsSystem)
+            {
+                var machine = AutoUpdateManager.MachineFolder;
+                // Only into the machine folder when it passes the trust check; otherwise (and for the off verb, which
+                // deletes that folder) the system temp folder.
+                var useMachine = verb == AutoUpdateManager.RunVerb && AutoUpdateManager.CheckFolder(machine).Count == 0;
+                var root = useMachine ? machine : Path.Combine(Path.GetTempPath(), "DeviceAdvisor");
+                Log.ForcedFolder = Path.Combine(root, AutoUpdateManager.LogsFolderName);
+                Services.Apps.ActionLog.FileOverride = Path.Combine(root, AutoUpdateManager.ActionsLogName);
+            }
+        }
+        catch
+        {
+        }
+        Log.Init(e.Args);
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error("app", "Unobserved task exception: " + args.Exception.GetBaseException().Message, args.Exception);
+            args.SetObserved();
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Log.Shutdown(Environment.ExitCode);
+        base.OnStartup(e);
+        Log.Info("cli", $"{verb} started as {Environment.UserName}" + (AutoUpdateManager.IsSystem ? " (SYSTEM)" : "") + $", exe {Environment.ProcessPath}");
+        try
+        {
+            Environment.ExitCode = verb == AutoUpdateManager.RunVerb
+                ? await AutoUpdateManager.RunCycleAsync()
+                : await Task.Run(AutoUpdateManager.RemoveEverything);
+        }
+        catch (Exception ex)
+        {
+            Environment.ExitCode = 3;
+            Log.Error("cli", verb + " failed: " + ex.Message, ex);
+        }
+        CliExit(verb);
+    }
+
+    /// <summary>The self-test and --screenshots: WinGet may only read, Task Scheduler is never touched, auto-update lives in <paramref name="folder"/>.</summary>
+    internal static void UseInstallerTestMode(string folder)
+    {
+        Services.Installer.InstallerTestMode.Enter(folder);
     }
 
     /// <summary>A failed --export leaves &lt;file&gt;.error.txt beside the file it could not write.</summary>
@@ -283,6 +359,14 @@ public partial class App : Application
     {
         Log.Fatal("app", "Unhandled exception on the UI thread: " + e.Exception.Message, e.Exception);
         Log.Flush();
+        if (_headless)
+        {
+            // No one can answer a message box in session 0: end the run with a failure instead of hanging.
+            e.Handled = true;
+            Environment.ExitCode = 3;
+            Current?.Shutdown(3);
+            return;
+        }
         MessageBox.Show(
             "An unexpected error occurred.\n\n" + e.Exception.Message,
             "Device Advisor",

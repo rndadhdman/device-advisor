@@ -23,6 +23,7 @@ public static partial class BladeFactory
             DupFile dup when page is DuplicateFinderPageViewModel dupes => DupFileBlade(owner, dupes, dup),
             ForceDeleteItem item when page is ForceDeletePageViewModel fd => ForceDeleteItemBlade(owner, fd, item),
             UninstallTarget or LeftoverItem when page is UninstallerPageViewModel un => UninstallerRow(owner, un, row.Tag),
+            CatalogApp or InstalledPackage when page is InstallerPageViewModel installer => InstallerRow(owner, installer, row.Tag),
             DriverFinding or DriverSourceResult or DriverBackupInfo or DriverStorePackage when page is DriverFinderPageViewModel df => DriverFinderRow(owner, df, row.Tag),
             RegistryFinding finding when page is RegistryHealthPageViewModel registry => RegistryFindingBlade(owner, registry, finding),
             EmptyFolderItem folder => EmptyFolderBlade(owner, folder),

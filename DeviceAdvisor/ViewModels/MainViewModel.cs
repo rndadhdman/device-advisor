@@ -67,7 +67,7 @@ public sealed class MainViewModel : ObservableObject
     {
         ("Hardware", new[] { "os", "device", "cpu", "memory", "storage", "display", "network", "netscan", "devices", "printers" }),
         ("Security", new[] { "security", "compliance", "events", "listeners", "certs", "persistence", "updates", "scanners" }),
-        ("Apps", new[] { "app-clean", "app-search", "app-dupes", "app-unlock", "app-drivers", "app-uninstall", "app-registry" }),
+        ("Apps", new[] { "app-clean", "app-search", "app-dupes", "app-unlock", "app-drivers", "app-install", "app-uninstall", "app-registry" }),
         ("Software and accounts", new[] { "software", "users", "startup", "services", "processes", "tasks", "extensions" })
     };
 
@@ -690,6 +690,13 @@ public sealed class MainViewModel : ObservableObject
         if (page is null) return;
         configure?.Invoke(page);
         NavigateTo(key);
+    }
+
+    /// <summary>The one place for application updates: the Installer's Updates tab (the Software page and the NVD blade link here).</summary>
+    public void OpenInstallerUpdates()
+    {
+        CloseBlade();
+        OpenApp(Apps.InstallerPageViewModel.PageKey, p => (p as Apps.InstallerPageViewModel)?.ShowUpdates());
     }
 
     private PageViewModel CreatePage(ReportSection section) => section.Key switch

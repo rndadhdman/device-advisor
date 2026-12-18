@@ -99,14 +99,20 @@ public partial class SelectableTable : UserControl
         {
             Unsubscribe();
             table.Rows.CollectionChanged += OnRowsChanged;
+            table.PropertyChanged += OnTablePropertyChanged;
             _subscribed = table;
+            ApplyHiddenColumns(table);
         }
         CreateView(table);
     }
 
     private void Unsubscribe()
     {
-        if (_subscribed is not null) _subscribed.Rows.CollectionChanged -= OnRowsChanged;
+        if (_subscribed is not null)
+        {
+            _subscribed.Rows.CollectionChanged -= OnRowsChanged;
+            _subscribed.PropertyChanged -= OnTablePropertyChanged;
+        }
         _subscribed = null;
     }
 
@@ -205,10 +211,24 @@ public partial class SelectableTable : UserControl
                 Width = Star(table, i, 1.0)
             });
         }
+        ApplyHiddenColumns(table);
         SyncFilterGlyphs();
 
         // The table remembers its sort and filters, so coming back to a tab finds it as it was left.
         if (!_unloaded) Attach(table);
+    }
+
+    private void OnTablePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SelectableTableData.HiddenColumns) && sender is SelectableTableData table && ReferenceEquals(table, Table))
+            ApplyHiddenColumns(table);
+    }
+
+    /// <summary>Data column i is grid column i + 1 (the checkbox column comes first); the star widths share out the rest.</summary>
+    private void ApplyHiddenColumns(SelectableTableData table)
+    {
+        for (var i = 1; i < table.Columns.Count && i + 1 < Grid.Columns.Count; i++)
+            Grid.Columns[i + 1].Visibility = table.HiddenColumns.Contains(i) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Every column is star-sized, so the grid fills its card exactly and never scrolls sideways.</summary>

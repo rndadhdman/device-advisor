@@ -19,7 +19,7 @@
              never lands on indeterminate: partly or not ticked becomes ticked, ticked becomes clear. -->
         <DataTemplate x:Key="CheckCellTemplate">
             <local:SelectAllCheckBox Margin="2,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                     IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                     IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding IsSelectable}"
                                      ToolTip="{Binding DisabledReason}"
                                      Focusable="False" />
@@ -27,7 +27,7 @@
 
         <DataTemplate x:Key="CheckHeaderTemplate">
             <local:SelectAllCheckBox Margin="2,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                     IsChecked="{Binding HeaderChecked, Mode=TwoWay}"
+                                     IsChecked="{Binding HeaderChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Select or clear everything in this list (rows hidden by a filter are left alone)" Focusable="False" />
         </DataTemplate>
 

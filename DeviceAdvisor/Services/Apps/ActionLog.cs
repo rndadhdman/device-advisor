@@ -11,6 +11,9 @@ public static class ActionLog
 {
     private static readonly object Gate = new();
 
+    /// <summary>Another file to append to instead (the auto-update run as SYSTEM writes into the machine AutoUpdate folder).</summary>
+    public static string? FileOverride { get; set; }
+
     /// <summary>One line: timestamp · app · verb · path · bytes · result.</summary>
     public static void Write(string app, string verb, string path, long bytes, string result)
     {
@@ -28,6 +31,11 @@ public static class ActionLog
         {
             lock (Gate)
             {
+                if (FileOverride is { Length: > 0 } other)
+                {
+                    File.AppendAllText(other, line + Environment.NewLine, Encoding.UTF8);
+                    return;
+                }
                 AppPaths.EnsureRoot();
                 File.AppendAllText(AppPaths.ActionLogFile, line + Environment.NewLine, Encoding.UTF8);
             }

@@ -767,6 +767,26 @@ public sealed class UninstallerPageViewModel : AppPageViewModel
         if (Tabs.FirstOrDefault(t => t.Key == key) is { } tab) SelectTab(tab);
     }
 
+    /// <summary>
+    /// Shows the Applications tab with these applications ticked and nothing else (the Installer's Uninstall hand-off).
+    /// The list the caller read is loaded first when this page has none yet, or lacks one of them (an app installed
+    /// since this page read its list). Nothing runs until Uninstall selected. Returns how many were ticked; a row that
+    /// needs administrator rights cannot be ticked.
+    /// </summary>
+    public int ShowWithTicked(IReadOnlyList<SoftwareItem> listed, IReadOnlyCollection<SoftwareItem> tick, string from)
+    {
+        var keys = tick.Select(KeyOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (listed.Count > 0 && (_targets.Count == 0 || keys.Any(k => !_targets.ContainsKey(k)))) Load(listed);
+        _chipIdle = false;
+        _chipLarge = false;
+        _chipKind = "all";
+        SyncChips();
+        Tick(t => keys.Contains(KeyOf(t.Item)));
+        SelectTab(_apps);
+        Log.Info(AppKey, $"Opened from the {from} with {_ticked.Count} of {keys.Count} application(s) ticked: " + string.Join("; ", _ticked.Select(t => t.Item.Name).Take(10)));
+        return _ticked.Count;
+    }
+
     // ==================================================================== self-test seams
     /// <summary>Ticks applications by predicate (the self-test, and the blade's "Uninstall" for one).</summary>
     internal void Tick(Func<UninstallTarget, bool> predicate)

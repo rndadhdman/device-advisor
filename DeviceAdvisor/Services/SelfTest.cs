@@ -60,12 +60,14 @@ public static partial class SelfTest
         ["DefenderExclusionItem"] = (new[] { "Open Windows Security", "Copy details" }, new[] { "Open folder" }),
         ["AsrRuleItem"] = (new[] { "Open Windows Security", "ASR rules reference", "Copy details" }, Array.Empty<string>()),
         ["ListenerItem"] = (new[] { "Open process", "End process", "Copy details", "Windows Firewall" }, new[] { "Block from network", "Remove block rule", "Open file location", "Check on VirusTotal" }),
-        ["VulnerabilityItem"] = (new[] { "Check for upgrade (winget)", "All NVD results for this version", "Open application", "Apps & features" }, new[] { "Open CVE on NVD" }),
+        ["VulnerabilityItem"] = (new[] { "Check for an update (Installer)","All NVD results for this version", "Open application", "Apps & features" }, new[] { "Open CVE on NVD" }),
         ["DriftChange"] = (new[] { "Copy details", "Scan history" }, new[] { "Open in *" }),
         ["RegistryFinding"] = (new[] { "Open in Registry Editor", "Copy", "Never flag this entry" }, new[] { "Fix this entry", "Open the Persistence page", "Open the folder it pointed into" }),
         ["BrowserExtensionItem"] =(new[] { "Remove extension", "Store page", "Copy ID" }, new[] { "Close browser", "Block by policy", "Unblock", "Open in browser", "Open folder" }),
         ["RecycleBinItem"] = (new[] { "Restore", "Open Recycle Bin", "Copy original path" }, new[] { "Restore, replacing what is there", "Open the folder it came from", "Restore everything on *" }),
         ["UninstallTarget"] = (new[] { "Uninstall", "Scan for leftovers", "Apps & features" }, new[] { "Show leftovers", "Open install folder" }),
+        ["CatalogApp"] = (new[] { "Install", "Update", "Repair", "Uninstall" }, new[] { "Auto-update on", "Auto-update off", "Homepage", "Copy install command" }),
+        ["InstalledPackage"] = (new[] { "Update", "Repair", "Uninstall", "Apps & features" }, new[] { "Auto-update on", "Auto-update off", "Homepage", "Copy update command" }),
         ["LeftoverItem"] = (new[] { "Remove this leftover", "Copy path" }, new[] { "Open location", "Send to Force Delete" }),
         ["ShadowCopyItem"] = (new[] { "Restore a folder or file from it…", "System Protection settings", "Copy device object" }, new[] { "Browse this copy", "Open in Explorer", "Unmount", "Create a newer copy of *" }),
         ["CrashItem"] = (new[] { "Find a newer driver", "Open dump folder", "Copy details" }, new[] { "Open driver location", "Reliability Monitor" }),
@@ -114,6 +116,10 @@ public static partial class SelfTest
         // a self-test must never leave its own state behind for the scheduled --clean run to use.
         var hadSettings = File.Exists(AppPaths.SettingsFile);
         var backup = hadSettings ? BackupSettings() : null;
+        // The Installer for the whole run: WinGet may only read (inventory, search, detect), schtasks is never run, and
+        // auto-update settings, staged copies and ACL checks live in a throw-away folder, never Program Files.
+        InstallerTestRoot = Path.Combine(Path.GetTempPath(), "DeviceAdvisor-SelfTest-installer-" + Guid.NewGuid().ToString("N")[..8]);
+        App.UseInstallerTestMode(Path.Combine(InstallerTestRoot, "autoupdate"));
         try
         {
             await RunCoreAsync(vm, reportPath);
@@ -121,6 +127,8 @@ public static partial class SelfTest
         finally
         {
             RestoreSettings(backup, hadSettings);
+            Installer.InstallerTestMode.Leave();
+            TryDeleteInstallerRoot();
         }
     }
 
@@ -167,6 +175,8 @@ public static partial class SelfTest
         var sw = Stopwatch.StartNew();
         var elevated = Elevation.IsElevated();
         Info("Environment", $"{Environment.MachineName} · {Environment.UserName} · elevated: {elevated} · {DateTime.Now:yyyy-MM-dd HH:mm}");
+        // Before anything creates the app pages: the catalog must not have been read by startup alone.
+        CatalogLoadedAtStart = Installer.CatalogStore.IsLoaded;
 
         await vm.LoadAsync();
         var profile = vm.Profile;
@@ -203,6 +213,7 @@ public static partial class SelfTest
         await AppsAsync(vm, elevated);
         await RegistryHealthAsync(vm, elevated);
         await UninstallerTestsAsync(vm, elevated);
+        await InstallerTestsAsync(vm, elevated);
         await IndexAndSearchAsync(vm, elevated);
         await FlushDnsAsync();
         await ManagementSurfaceAsync(profile);

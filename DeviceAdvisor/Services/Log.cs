@@ -71,6 +71,12 @@ public static class Log
     /// <summary>The folder beside the exe the log is meant to live in, whether or not it could be used.</summary>
     public static string PreferredFolder { get; private set; } = "";
 
+    /// <summary>
+    /// Set before <see cref="Init"/> to log to one folder and nowhere else, without reading apps.json: the auto-update
+    /// verbs running as SYSTEM, which must not write into the SYSTEM profile.
+    /// </summary>
+    public static string? ForcedFolder { get; set; }
+
     /// <summary>Today's file. A new file starts at midnight (local time).</summary>
     public static string CurrentFile => _folder.Length == 0 ? "" : FileFor(_folder, DateTime.Now);
 
@@ -538,6 +544,7 @@ public static class Log
         if (args.Any(a => a.Equals("--verbose", StringComparison.OrdinalIgnoreCase))) return "--verbose";
         if (string.Equals(Environment.GetEnvironmentVariable("DEVICEADVISOR_LOG"), "debug", StringComparison.OrdinalIgnoreCase))
             return "DEVICEADVISOR_LOG=debug";
+        if (ForcedFolder is not null) return null;
         try
         {
             if (AppSettingsStore.GetBool("diagnostics", "verbose", false)) return "the Diagnostics setting";
@@ -550,6 +557,18 @@ public static class Log
 
     private static void ChooseFolder()
     {
+        if (ForcedFolder is { Length: > 0 } forced)
+        {
+            PreferredFolder = forced;
+            _folder = forced;
+            if (!CanWrite(forced, out var whyForced))
+            {
+                IsFallback = true;
+                FallbackReason = whyForced;
+                _disabled = true;
+            }
+            return;
+        }
         var exeDir = "";
         try
         {

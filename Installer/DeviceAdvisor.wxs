@@ -66,6 +66,20 @@
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
     </UI>
+
+    <!-- The Installer's weekly auto-update: on a full uninstall (not the removal half of an upgrade), the installed exe
+         runs once more with its winget-autoupdate-off switch, as SYSTEM and with no window, to delete the scheduled tasks, then
+         its own files (by name) in %ProgramFiles%\Device Advisor AutoUpdate and that folder once empty, before the exe
+         itself is removed. A machine folder that fails its owner / ACL / link check is left untouched. Its exit code is ignored: a
+         failure there must never block the uninstall (the app logs what it could not remove). -->
+    <SetProperty Id="DisableAutoUpdate" Value="&quot;[INSTALLFOLDER]DeviceAdvisor.exe&quot; --winget-autoupdate-off"
+                 Before="DisableAutoUpdate" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <CustomAction Id="DisableAutoUpdate" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="DisableAutoUpdate" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
   </Package>
 
   <Fragment>

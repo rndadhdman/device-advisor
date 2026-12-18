@@ -482,6 +482,27 @@ public sealed class SelectableTableData : INotifyPropertyChanged
     /// <summary>Columns whose text is trimmed with an ellipsis rather than wrapped (paths, long locations).</summary>
     public int[] TrimmedColumns { get; init; } = Array.Empty<int>();
 
+    private int[] _hiddenColumns = Array.Empty<int>();
+
+    /// <summary>
+    /// Columns left out of the grid for now, for a view in which they would say the same thing on every row (the
+    /// first column always shows). The cells stay in the rows, so filters, sorting and export are unaffected.
+    /// </summary>
+    public int[] HiddenColumns
+    {
+        get => _hiddenColumns;
+        set
+        {
+            var next = value.Where(i => i > 0).Distinct().OrderBy(i => i).ToArray();
+            if (next.SequenceEqual(_hiddenColumns)) return;
+            _hiddenColumns = next;
+            // A hidden column has no header to clear its filter or sort from, so it keeps neither.
+            if (next.Contains(SortColumn)) SortColumn = -1;
+            if (next.Count(_columnFilters.Remove) > 0) ApplyFilter();
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HiddenColumns)));
+        }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
     public event EventHandler? SelectionChanged;
 

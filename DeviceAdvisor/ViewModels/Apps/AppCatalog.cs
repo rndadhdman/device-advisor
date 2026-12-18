@@ -31,7 +31,10 @@ public static class AppCatalog
             vm => new RegistryHealthPageViewModel(vm)),
         new("app-uninstall", "Uninstaller", "",
             "Remove several applications in one go, one after the other, then clear away the folders, registry keys and shortcuts they leave behind",
-            vm => new UninstallerPageViewModel(vm))
+            vm => new UninstallerPageViewModel(vm)),
+        new(InstallerPageViewModel.PageKey, "Installer", "",
+            "Install, update and repair applications from the WinGet catalog, several in one go, and keep them up to date every week",
+            vm => new InstallerPageViewModel(vm))
     };
 
     public static AppEntry? Find(string? key) => key is null ? null : Apps.FirstOrDefault(a => a.Key == key);

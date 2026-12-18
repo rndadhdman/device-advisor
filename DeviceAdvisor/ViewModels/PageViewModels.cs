@@ -217,55 +217,16 @@ public sealed class SoftwarePageViewModel : SectionPageViewModel
         return card;
     }
 
+    /// <summary>
+    /// The Software page's update card: one place for updates, so it opens the Installer's Updates tab rather than
+    /// checking with winget.exe itself (WingetService and the old card stay for reference, unused).
+    /// </summary>
     public static InfoCard BuildWingetCard(WingetState state, MainViewModel owner, bool withActions)
     {
-        InfoCard card;
-        if (!WingetService.IsAvailable)
-        {
-            card = new InfoCard(SoftwareCollector.WingetCardTitle, "winget is not installed");
-            card.Add("Status", "Windows Package Manager (winget) is not available. Install 'App Installer' from the Microsoft Store.", RowStatus.Info);
-            if (withActions) card.Actions.Add(new CardAction("Get App Installer", "", new RelayCommand(() => ManagementService.Open("ms-windows-store://pdp/?productid=9NBLGGH4NNS1"))));
-            return card;
-        }
-        if (state.IsChecking)
-            return new InfoCard(SoftwareCollector.WingetCardTitle, "Asking winget…") { IsBusy = true, BusyText = state.Progress };
-        if (state.Error is not null)
-        {
-            card = new InfoCard(SoftwareCollector.WingetCardTitle, "Check failed");
-            card.Add("Check failed", state.Error, RowStatus.Critical);
-            if (withActions) card.Actions.Add(new CardAction("Try again", "", new AsyncRelayCommand(owner.CheckWingetAsync), isPrimary: true));
-            return card;
-        }
-        if (state.CheckedAt is null)
-        {
-            card = new InfoCard(SoftwareCollector.WingetCardTitle, "Not checked yet");
-            card.Add("Status", "Ask Windows Package Manager which installed applications have newer versions, then upgrade them one by one or all at once.", RowStatus.Info);
-            if (withActions) card.Actions.Add(new CardAction("Check for upgrades", "", new AsyncRelayCommand(owner.CheckWingetAsync), isPrimary: true));
-            return card;
-        }
-
-        card = new InfoCard(SoftwareCollector.WingetCardTitle, $"Checked {state.CheckedAt:yyyy-MM-dd HH:mm}");
-        if (state.Items.Count == 0)
-        {
-            card.Add("Status", "Everything winget knows about is up to date.", RowStatus.Good);
-            card.Status = RowStatus.Good;
-            card.StatusText = "Up to date";
-        }
-        else
-        {
-            var t = new InfoTable("Application", "Package ID", "Installed", "Available", "Source") { ColumnWeights = new[] { 2.2, 2.0, 1.0, 1.0, 0.8 } };
-            foreach (var i in state.Items) t.Add(i, RowStatus.Info, i.Name, i.Id, i.Installed, i.Available, i.Source);
-            card.Table = t;
-            card.Status = RowStatus.Warning;
-            card.StatusText = state.Items.Count == 1 ? "1 upgrade" : state.Items.Count + " upgrades";
-            card.Note = "Double-click an application to upgrade it on its own. Upgrades run silently where the installer allows it; some installers still show their own window.";
-        }
-        if (withActions)
-        {
-            card.Actions.Add(new CardAction("Check again", "", new AsyncRelayCommand(owner.CheckWingetAsync)));
-            if (state.Items.Count > 0)
-                card.Actions.Add(new CardAction($"Upgrade all ({state.Items.Count})", "", new AsyncRelayCommand(owner.UpgradeAllWingetAsync), isPrimary: true));
-        }
+        var card = new InfoCard(SoftwareCollector.WingetCardTitle, "In the Installer");
+        card.Add("Status", "Apps › Installer › Updates lists the installed applications WinGet has newer versions of, updates them one by one or all at once, " +
+                           "and can keep them updated every week.", RowStatus.Info);
+        if (withActions) card.Actions.Add(new CardAction("Open Installer updates", "", new RelayCommand(() => owner.OpenInstallerUpdates()), isPrimary: true));
         return card;
     }
 }

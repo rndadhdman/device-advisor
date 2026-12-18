@@ -15,6 +15,13 @@ components below, each under its own license.
 | Microsoft.Data.Sqlite | 8.0.8 | MIT | https://github.com/dotnet/efcore |
 | SQLitePCLRaw (bundle_e_sqlite3, core, provider) | 2.1.6 | Apache-2.0 | https://github.com/ericsink/SQLitePCL.raw |
 | SQLite (e_sqlite3) | bundled by SQLitePCLRaw | Public domain | https://www.sqlite.org |
+| Microsoft.WinGet.Client PowerShell module (Windows PowerShell half: `net48/`, the module manifest, its format file and `NOTICE.txt`), embedded for the Installer app | 1.29.380 | MIT | https://github.com/microsoft/winget-cli |
+| Package data from the Windows Package Manager community repository (`winget-pkgs` manifests: names, publishers, versions, installer types, scopes, product codes), embedded as the Installer's catalog | 2026-12-03 | MIT | https://github.com/microsoft/winget-pkgs |
+
+The Microsoft.WinGet.Client module's own `NOTICE.txt`, which lists the third-party components it carries and their
+licenses, is kept unchanged inside the embedded module archive (`DeviceAdvisor/Installer/Data/client.zip` in the
+source). The applications the Installer installs are downloaded by WinGet from the addresses their manifests list, are
+not part of Device Advisor, and run under their publishers' own licenses and terms.
 
 The MSI installer is built with the WiX Toolset 5.0.2 and carries WiX's standard dialogs and custom actions from the
 WixToolset.UI.wixext and WixToolset.Util.wixext extensions, licensed under the Microsoft Reciprocal License. Their

@@ -55,6 +55,8 @@ public static partial class BladeFactory
         DefenderExclusionItem or AsrRuleItem => DefenderEntityKey(tag!),
         UninstallTarget ut => "uninstall|" + ut.Item.Name + "|" + ut.Item.Version,
         LeftoverItem lo => "leftover|" + lo.Kind + "|" + lo.Path,
+        CatalogApp ca => "catalogapp|" + (ca.Id.Length > 0 ? ca.Id : ca.Name),
+        InstalledPackage ip => "wingetpkg|" + ip.Id,
         DriftChange dc => "drift|" + dc.Category + "|" + dc.Id,
         CrashItem cr => "crash|" + cr.Time.Ticks + "|" + cr.Code,
         _ => ""
@@ -1819,7 +1821,11 @@ public static partial class BladeFactory
             if (vu.Cves.Count > 25) sec.Add("…", $"{vu.Cves.Count - 25} more on NVD");
         }
         b.AddSection("About the match").Text = "The application name was matched to an NVD product identifier (CPE) from a curated list and the installed version was compared with the vulnerable version ranges NVD publishes. Vendors sometimes back-port fixes without changing the version, and the installed version may already include the fix, so treat this as a prompt to update rather than proof of exposure.";
-        b.Add(new BladeAction("Check for upgrade (winget)", "\uE895", async () => { owner.NavigateTo("software"); await owner.CheckWingetAsync(); }, isPrimary: vu.Cves.Count > 0));
+        b.Add(new BladeAction("Check for an update (Installer)", "\uE895", () =>
+        {
+            owner.OpenInstallerUpdates();
+            return Task.CompletedTask;
+        }, isPrimary: vu.Cves.Count > 0));
         var top = vu.Cves.FirstOrDefault();
         if (top is not null) b.Add(Open("Open " + top.Id + " on NVD", "\uE71B", "https://nvd.nist.gov/vuln/detail/" + top.Id));
         b.Add(Open("All NVD results for this version", "\uE71B", "https://nvd.nist.gov/vuln/search/results?form_type=Advanced&cpe_version=" + Uri.EscapeDataString(vu.Cpe) + "&isCpeNameSearch=true"));

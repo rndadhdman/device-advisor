@@ -1,0 +1,157 @@
+Web Browsers|Chrome|Google.Chrome
+Web Browsers|Firefox|Mozilla.Firefox
+Web Browsers|Edge|Microsoft.Edge
+Web Browsers|Brave|Brave.Brave
+Web Browsers|Opera|Opera.Opera
+Web Browsers|Vivaldi|Vivaldi.Vivaldi
+Messaging|Zoom|Zoom.Zoom
+Messaging|Teams|Microsoft.Teams
+Messaging|WhatsApp|
+Messaging|Discord|Discord.Discord
+Messaging|Telegram|Telegram.TelegramDesktop
+Messaging|Thunderbird|Mozilla.Thunderbird
+Messaging|Slack|SlackTechnologies.Slack
+Messaging|Pidgin|Pidgin.Pidgin
+Messaging|Trillian|CeruleanStudios.Trillian
+Media|iTunes|Apple.iTunes
+Media|VLC|VideoLAN.VLC
+Media|AIMP|AIMP.AIMP
+Media|foobar2000|PeterPawlowski.foobar2000
+Media|Winamp|Winamp.Winamp
+Media|MusicBee|
+Media|Audacity|Audacity.Audacity
+Media|K-Lite Codecs|CodecGuide.K-LiteCodecPack.Standard
+Media|LAV Filters|Nevcairiel.LAVFilters
+Media|Spotify|Spotify.Spotify
+Media|CCCP|
+Media|MediaMonkey|VentisMedia.MediaMonkey.2024
+Media|HandBrake|HandBrake.HandBrake
+Media|OBS Studio|OBSProject.OBSStudio
+.NET|.NET 4.8.1|Microsoft.DotNet.Framework.Runtime
+.NET|.NET Desktop Runtime 8|Microsoft.DotNet.DesktopRuntime.8
+.NET|.NET Desktop Runtime 9|Microsoft.DotNet.DesktopRuntime.9
+.NET|.NET Desktop Runtime 10|Microsoft.DotNet.DesktopRuntime.10
+.NET|ASP.NET Core Runtime 8|Microsoft.DotNet.AspNetCore.8
+.NET|ASP.NET Core Runtime 9|Microsoft.DotNet.AspNetCore.9
+.NET|ASP.NET Core Runtime 10|Microsoft.DotNet.AspNetCore.10
+.NET|VSTO Runtime|Microsoft.VSTOR
+.NET|Edge WebView2|Microsoft.EdgeWebView2Runtime
+Java|Temurin JRE 8|EclipseAdoptium.Temurin.8.JRE
+Java|Temurin JRE 11|EclipseAdoptium.Temurin.11.JRE
+Java|Temurin JRE 17|EclipseAdoptium.Temurin.17.JRE
+Java|Temurin JRE 21|EclipseAdoptium.Temurin.21.JRE
+Java|Temurin JRE 25|EclipseAdoptium.Temurin.25.JRE
+Java|Temurin JDK 8|EclipseAdoptium.Temurin.8.JDK
+Java|Temurin JDK 11|EclipseAdoptium.Temurin.11.JDK
+Java|Temurin JDK 17|EclipseAdoptium.Temurin.17.JDK
+Java|Temurin JDK 21|EclipseAdoptium.Temurin.21.JDK
+Java|Temurin JDK 25|EclipseAdoptium.Temurin.25.JDK
+Java|Corretto JDK 8|Amazon.Corretto.8.JDK
+Java|Corretto JDK 11|Amazon.Corretto.11.JDK
+Java|Corretto JDK 17|Amazon.Corretto.17.JDK
+Java|Corretto JDK 21|Amazon.Corretto.21.JDK
+Java|Corretto JDK 25|Amazon.Corretto.25.JDK
+Java|Corretto JRE 8|Amazon.Corretto.8.JRE
+Imaging|Krita|KDE.Krita
+Imaging|Blender|BlenderFoundation.Blender
+Imaging|Paint.NET|dotPDN.PaintDotNet
+Imaging|GIMP|GIMP.GIMP
+Imaging|IrfanView|IrfanSkiljan.IrfanView
+Imaging|XnView|XnSoft.XnView.Classic
+Imaging|Inkscape|Inkscape.Inkscape
+Imaging|FastStone|FastStone.Viewer
+Imaging|Greenshot|Greenshot.Greenshot
+Imaging|ShareX|ShareX.ShareX
+3D Printing|Bambu Studio|Bambulab.Bambustudio
+3D Printing|UltiMaker Cura|Ultimaker.Cura
+Documents|Foxit Reader|Foxit.FoxitReader
+Documents|LibreOffice|TheDocumentFoundation.LibreOffice
+Documents|SumatraPDF|SumatraPDF.SumatraPDF
+Documents|CutePDF|AcroSoftware.CutePDFWriter
+Documents|PDF24 Creator|geeksoftwareGmbH.PDF24Creator
+Documents|Ghostscript|
+Documents|OpenOffice|Apache.OpenOffice
+Documents|draw.io|JGraph.Draw
+Security|Malwarebytes|Malwarebytes.Malwarebytes
+Security|Avast|
+Security|AVG|
+Security|Spybot 2|
+Security|Avira|
+Security|SUPERAntiSpyware|SUPERAntiSpyware.SUPERAntiSpyware
+File Sharing|qBittorrent|qBittorrent.qBittorrent
+Online Storage|Dropbox|Dropbox.Dropbox
+Online Storage|Google Drive for Desktop|Google.GoogleDrive
+Online Storage|OneDrive|Microsoft.OneDrive
+Online Storage|SugarSync|IPVanish.SugarSync
+Other|Evernote|Evernote.Evernote
+Other|Google Earth|Google.EarthPro
+Other|Steam|Valve.Steam
+Other|Epic Games Launcher|EpicGames.EpicGamesLauncher
+Other|KeePass 2|DominikReichl.KeePass
+Other|KeePassXC|KeePassXCTeam.KeePassXC
+Other|1Password|AgileBits.1Password
+Other|Bitwarden|Bitwarden.Bitwarden
+Other|Everything|voidtools.Everything
+Other|NV Access|NVAccess.NVDA
+Other|ChatGPT|OpenAI.ChatGPT
+Other|Claude|Anthropic.Claude
+Other|Grammarly|Grammarly.Grammarly
+Utilities|Wireshark|WiresharkFoundation.Wireshark
+Utilities|PowerToys|Microsoft.PowerToys
+Utilities|AnyDesk|AnyDesk.AnyDesk
+Utilities|TeamViewer 15|TeamViewer.TeamViewer
+Utilities|Windows App|Microsoft.WindowsApp
+Utilities|ImgBurn|LIGHTNINGUK.ImgBurn
+Utilities|TightVNC|GlavSoft.TightVNC
+Utilities|UltraVNC|uvncbvba.UltraVNC
+Utilities|RustDesk|
+Utilities|Tailscale|Tailscale.Tailscale
+Utilities|WireGuard|WireGuard.WireGuard
+Utilities|ZeroTier One|ZeroTier.ZeroTierOne
+Utilities|TeraCopy|CodeSector.TeraCopy
+Utilities|CDBurnerXP|
+Utilities|Revo|RevoUninstaller.RevoUninstaller
+Utilities|Launchy|CodeJelly.Launchy
+Utilities|WinDirStat|WinDirStat.WinDirStat
+Utilities|WizTree|AntibodySoftware.WizTree
+Utilities|Advanced IP Scanner|Famatech.AdvancedIPScanner
+Utilities|Glary|Glarysoft.GlaryUtilities
+Utilities|InfraRecorder|ChristianKindahl.InfraRecorder
+Utilities|Open-Shell|Open-Shell.Open-Shell-Menu
+Utilities|CCleaner|Piriform.CCleaner
+Utilities|Oracle VirtualBox|Oracle.VirtualBox
+Compression|7-Zip|7zip.7zip
+Compression|PeaZip|Giorgiotani.Peazip
+Compression|WinRAR|RARLab.WinRAR
+VC++ Redistributables|VC Redist x64 2015+|Microsoft.VCRedist.2015+.x64
+VC++ Redistributables|VC Redist x86 2015+|Microsoft.VCRedist.2015+.x86
+VC++ Redistributables|VC Redist arm64 2015+|Microsoft.VCRedist.2015+.arm64
+VC++ Redistributables|VC Redist x64 2013|Microsoft.VCRedist.2013.x64
+VC++ Redistributables|VC Redist x86 2013|Microsoft.VCRedist.2013.x86
+VC++ Redistributables|VC Redist x64 2012|Microsoft.VCRedist.2012.x64
+VC++ Redistributables|VC Redist x86 2012|Microsoft.VCRedist.2012.x86
+VC++ Redistributables|VC Redist x64 2010|Microsoft.VCRedist.2010.x64
+VC++ Redistributables|VC Redist x86 2010|Microsoft.VCRedist.2010.x86
+VC++ Redistributables|VC Redist x64 2008|Microsoft.VCRedist.2008.x64
+VC++ Redistributables|VC Redist x86 2008|Microsoft.VCRedist.2008.x86
+VC++ Redistributables|VC Redist x64 2005|Microsoft.VCRedist.2005.x64
+VC++ Redistributables|VC Redist x86 2005|Microsoft.VCRedist.2005.x86
+Developer Tools|Python 3.15|Python.Python.3.15
+Developer Tools|Python|Python.Python.2
+Developer Tools|Git|Git.Git
+Developer Tools|GitHub Desktop|GitHub.GitHubDesktop
+Developer Tools|Docker Desktop|Docker.DockerDesktop
+Developer Tools|Node.js 22|OpenJS.NodeJS.22
+Developer Tools|Node.js 24|OpenJS.NodeJS.24
+Developer Tools|Node.js 26|
+Developer Tools|FileZilla|
+Developer Tools|Notepad++|Notepad++.Notepad++
+Developer Tools|Sublime Text 4|SublimeHQ.SublimeText.4
+Developer Tools|WinSCP|WinSCP.WinSCP
+Developer Tools|PuTTY|PuTTY.PuTTY
+Developer Tools|WinMerge|WinMerge.WinMerge
+Developer Tools|Eclipse|EclipseFoundation.Eclipse.Java
+Developer Tools|Visual Studio Code|Microsoft.VisualStudioCode
+Developer Tools|Cursor|Anysphere.Cursor
+Developer Tools|R|RProject.R
+Developer Tools|Arduino IDE 2|ArduinoSA.IDE.stable

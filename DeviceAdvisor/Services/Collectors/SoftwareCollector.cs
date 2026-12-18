@@ -93,11 +93,10 @@ internal static class SoftwareCollector
         licCard.Note = "Product keys are shown in full where the product stores them, as on the Operating system page; treat this report as confidential. " +
                        "Windows licensing keeps only the last five characters of an installed key, and Microsoft 365 is licensed to an account rather than by a key.";
 
-        // Placeholder; the Software page replaces this card after a winget check.
-        var winget = s.AddCard(WingetCardTitle, WingetService.IsAvailable ? "Not checked yet" : "winget is not installed");
-        winget.Add("Status", WingetService.IsAvailable
-            ? "Use Check for upgrades to ask Windows Package Manager which installed applications have newer versions, then upgrade them one by one or all at once."
-            : "Windows Package Manager (winget) is not available. Install 'App Installer' from the Microsoft Store to enable one-click upgrades.", RowStatus.Info);
+        // Updates live in the Installer app; on screen the Software page adds the button that opens it.
+        var winget = s.AddCard(WingetCardTitle, "In the Installer");
+        winget.Add("Status", "Apps › Installer › Updates lists the installed applications WinGet has newer versions of, updates them one by one or all at once, " +
+                             "and can keep them updated every week.", RowStatus.Info);
 
         // Placeholder; the Software page replaces this card after an NVD check.
         var matched = list.Count(a => VulnerabilityService.Match(a) is not null);
