@@ -7,18 +7,21 @@
   2. Checks that the exe's file version is the release version (from <Version> in DeviceAdvisor.csproj).
   3. Draws the installer's banner and side bitmaps from Assets\app.ico in the app's colours.
   4. Builds DeviceAdvisor-<version>-win-x64.msi with WiX Toolset v5 and runs Windows Installer's ICE validation.
-  5. Zips DeviceAdvisor-<version>-portable-win-x64.zip: a "Device Advisor <version> Portable" folder holding the exe
+  5. Builds DeviceAdvisor-<version>-setup-win-x64.exe, a WiX Burn bundle (Bundle.wxs) that carries the MSI and shows
+     its own setup window (BundleTheme.xml / .wxl): install folder under Options, a desktop-shortcut checkbox, Launch.
+  6. Zips DeviceAdvisor-<version>-portable-win-x64.zip: a "Device Advisor <version> Portable" folder holding the exe
      and portable.txt, which keeps the app's data in a Data folder beside it.
-  6. Writes SHA256SUMS.txt.
+  7. Writes SHA256SUMS.txt.
 
   WiX 5.0.2 is run from the NuGet cache (%USERPROFILE%\.nuget\packages\wix\5.0.2) on whatever .NET runtime is installed
   (DOTNET_ROLL_FORWARD=Major, since the tool targets .NET 6). If the cache is missing, install the tool with:
   dotnet tool install wix --version 5.0.2 --tool-path <folder>, and pass -Wix <folder>\wix.exe.
-  Its UI and Util extensions are taken from Installer\extensions when the two DLLs are there (a local copy, not in the
-  repository); otherwise the script runs `wix extension add -g` once, which downloads them from NuGet into
-  %USERPROFILE%\.wix\extensions.
+  Its UI, Util and BootstrapperApplications extensions are taken from Installer\extensions when the DLLs are there (a
+  local copy, not in the repository); otherwise the script runs `wix extension add -g` once, which downloads them from
+  NuGet into %USERPROFILE%\.wix\extensions.
 
-  The exe and the MSI are not code-signed: Windows SmartScreen shows "Unknown publisher" until they are.
+  The app exe, the MSI and the setup exe are not code-signed: Windows SmartScreen shows "Unknown publisher" until they
+  are. (A signed setup exe would need its embedded engine signed too: wix burn detach / sign / reattach / sign.)
 
 .EXAMPLE
   .\build-release.ps1
@@ -61,8 +64,9 @@ if (-not $Output) { $Output = Join-Path $root "Release\$version" }
 New-Item -ItemType Directory -Force $Output | Out-Null
 $out = (Resolve-Path $Output).Path
 $msi = Join-Path $out "DeviceAdvisor-$version-win-x64.msi"
+$setup = Join-Path $out "DeviceAdvisor-$version-setup-win-x64.exe"
 $zip = Join-Path $out "DeviceAdvisor-$version-portable-win-x64.zip"
-foreach ($f in $msi, $zip) { if ((Test-Path $f) -and -not $Force) { throw "$f already exists (pass -Force to replace it)" } }
+foreach ($f in $msi, $setup, $zip) { if ((Test-Path $f) -and -not $Force) { throw "$f already exists (pass -Force to replace it)" } }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("deviceadvisor-release-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -120,18 +124,40 @@ try {
     $bannerBmp = Join-Path $work "banner.bmp"
     $banner.Save($bannerBmp, [Drawing.Imaging.ImageFormat]::Bmp)
 
+    # The setup exe's pictures: the side panel of its first, last and modify pages (165 x 400) and the 64 x 64 logo on
+    # the others, drawn like the MSI's side panel.
+    $side = New-Object Drawing.Bitmap 165, 400
+    $g = [Drawing.Graphics]::FromImage($side)
+    $g.SmoothingMode = "AntiAlias"; $g.InterpolationMode = "HighQualityBicubic"; $g.TextRenderingHint = "AntiAliasGridFit"
+    $g.Clear($ink)
+    $g.FillRectangle((New-Object Drawing.SolidBrush $accent), 0, 396, 165, 4)
+    $g.DrawImage($big, 34, 90, 96, 96)
+    $g.DrawString("Device Advisor", $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF(0, 204, 165, 30)), $center)
+    $g.DrawString("Version $version", $small, (New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(0xC8, 0xC6, 0xC4))), (New-Object Drawing.RectangleF(0, 232, 165, 20)), $center)
+    $g.Dispose()
+    $logoSidePng = Join-Path $work "logoside.png"
+    $side.Save($logoSidePng, [Drawing.Imaging.ImageFormat]::Png)
+
+    $logo = New-Object Drawing.Bitmap 64, 64
+    $g = [Drawing.Graphics]::FromImage($logo)
+    $g.SmoothingMode = "AntiAlias"; $g.InterpolationMode = "HighQualityBicubic"
+    $g.Clear([Drawing.Color]::White)
+    $g.DrawImage($big, 0, 0, 64, 64)
+    $g.Dispose()
+    $logoPng = Join-Path $work "logo.png"
+    $logo.Save($logoPng, [Drawing.Imaging.ImageFormat]::Png)
+
     # 4. MSI.
     Write-Host "Building $msi (MSI version $numeric)" -ForegroundColor Cyan
     $env:DOTNET_ROLL_FORWARD = "Major"
-    $extensions = @()
-    foreach ($name in "WixToolset.UI.wixext", "WixToolset.Util.wixext") {
+    function Get-WixExtension([string]$name) {
         $local = Join-Path $here "extensions\$name.dll"
-        if (Test-Path $local) { $extensions += "-ext", $local }
-        else {
-            Invoke-Native "wix extension add $name" { & $Wix extension add -g "$name/5.0.2" }
-            $extensions += "-ext", "$name/5.0.2"
-        }
+        if (Test-Path $local) { return "-ext", $local }
+        $cached = Join-Path $env:USERPROFILE ".wix\extensions\$name\5.0.2"
+        if (-not (Test-Path $cached)) { Invoke-Native "wix extension add $name" { & $Wix extension add -g "$name/5.0.2" | Out-Host } }
+        return "-ext", "$name/5.0.2"
     }
+    $extensions = (Get-WixExtension "WixToolset.UI.wixext") + (Get-WixExtension "WixToolset.Util.wixext")
     $wixArgs = @(
         "build", (Join-Path $here "DeviceAdvisor.wxs"), (Join-Path $here "UI.wxs"),
         "-arch", "x64") + $extensions + @(
@@ -149,7 +175,25 @@ try {
     Invoke-Native "wix build" { & $Wix @wixArgs }
     if (-not $NoValidate) { Invoke-Native "wix msi validate" { & $Wix msi validate -wx $msi } }
 
-    # 5. Portable package.
+    # 5. Setup exe (Burn bundle around the MSI).
+    Write-Host "Building $setup (bundle version $numeric)" -ForegroundColor Cyan
+    $bundleArgs = @(
+        "build", (Join-Path $here "Bundle.wxs"),
+        "-arch", "x64") + (Get-WixExtension "WixToolset.BootstrapperApplications.wixext") + @(
+        "-d", "MsiFile=$msi",
+        "-d", "IconFile=$icon",
+        "-d", "Version=$numeric",
+        "-d", "LogoFile=$logoPng",
+        "-d", "LogoSideFile=$logoSidePng",
+        "-bindpath", $here,
+        "-intermediatefolder", (Join-Path $work "obj-bundle"),
+        "-pdbtype", "none",
+        "-wx",
+        "-o", $setup
+    )
+    Invoke-Native "wix build (bundle)" { & $Wix @bundleArgs }
+
+    # 6. Portable package.
     Write-Host "Building $zip" -ForegroundColor Cyan
     $folderName = "Device Advisor $version Portable"
     $stage = Join-Path $work "portable\$folderName"
@@ -159,8 +203,8 @@ try {
     if (Test-Path $zip) { Remove-Item $zip -Force }
     Compress-Archive -Path (Join-Path $work "portable\$folderName") -DestinationPath $zip -CompressionLevel Optimal
 
-    # 6. Checksums.
-    $sums = Get-ChildItem $out -File | Where-Object { $_.Extension -in ".msi", ".zip" } | Sort-Object Name | ForEach-Object {
+    # 7. Checksums.
+    $sums = Get-ChildItem $out -File | Where-Object { $_.Extension -in ".msi", ".exe", ".zip" } | Sort-Object Name | ForEach-Object {
         "{0} *{1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
     }
     [IO.File]::WriteAllLines((Join-Path $out "SHA256SUMS.txt"), [string[]]$sums)

@@ -14,19 +14,20 @@ page or JSON for scripts.
 
 Get the latest release from the [Releases page](https://github.com/rndadhdman/device-advisor/releases/latest):
 
-- `DeviceAdvisor-<version>-win-x64.msi`: installs to Program Files with a Start menu shortcut.
+- `DeviceAdvisor-<version>-setup-win-x64.exe`: the usual choice; a setup program that installs to Program Files with a Start menu shortcut.
+- `DeviceAdvisor-<version>-win-x64.msi`: the same install as a Windows Installer package, for deployment tools and `msiexec`.
 - `DeviceAdvisor-<version>-portable-win-x64.zip`: unzip and run, from anywhere, including a USB stick.
-- `SHA256SUMS.txt`: checksums for both.
+- `SHA256SUMS.txt`: checksums for all three.
 
 The files are not code-signed yet, so Windows SmartScreen shows "Unknown publisher" the first time you run them. See
-[Release packages](#release-packages) for the difference between the two and where each keeps its data.
+[Release packages](#release-packages) for the differences between them and where each keeps its data.
 
 ## Repository layout
 
 | Folder | What is in it |
 | --- | --- |
 | `DeviceAdvisor/` | The application (`DeviceAdvisor.csproj`). |
-| `Installer/` | The MSI definition (WiX Toolset v5), the portable marker file and `build-release.ps1`, which builds both packages. |
+| `Installer/` | The MSI and setup-exe definitions (WiX Toolset v5), the portable marker file and `build-release.ps1`, which builds all three packages. |
 | `Docs/theme.md` | The colour and type system the WPF styles follow. |
 
 ## Build
@@ -45,7 +46,7 @@ For a quick debug build use `dotnet build` and run `bin\Debug\net8.0-windows\win
 
 ## Release packages
 
-The version lives in one place, `<Version>` in `DeviceAdvisor.csproj` (now `1.0.0`). The title bar shows it in short
+The version lives in one place, `<Version>` in `DeviceAdvisor.csproj` (now `1.1.0`). The title bar shows it in short
 form ("Device Advisor 1.0", plus "· Portable" or "· Installed"), with the full version, the exe and the data folder in
 its tooltip; **Diagnostics** shows the same under **This copy**. To build a release:
 
@@ -54,13 +55,14 @@ powershell -ExecutionPolicy Bypass -File "Installer/build-release.ps1" -Output o
 ```
 
 It publishes the Release exe into a temporary folder, checks that the exe's file version is the project version, and
-writes three files to the output folder (by default `Release\<version>\` beside the repository folder):
+writes four files to the output folder (by default `Release\<version>\` beside the repository folder):
 
 | File | What it is |
 | --- | --- |
 | `DeviceAdvisor-<version>-win-x64.msi` | Per-machine installer (x64, Windows 10 or later). Welcome, install folder (default `C:\Program Files\Device Advisor`) with an "Add a shortcut to the desktop" box, Ready, Finish with "Launch Device Advisor". Installs the one exe and an all-users Start menu shortcut; Settings > Apps shows the icon and offers Uninstall and Repair. A newer MSI upgrades in place (the UpgradeCode in `DeviceAdvisor.wxs` must never change); an older one refuses to downgrade. |
+| `DeviceAdvisor-<version>-setup-win-x64.exe` | The MSI inside a setup program (a WiX Burn bundle, `Bundle.wxs`, with the window in `BundleTheme.xml`). One page with an "Add a shortcut to the desktop" box and Options for the install folder, then progress and Finish with Launch. It installs the MSI and lists itself as "Device Advisor" in Settings > Apps in place of the MSI's entry, with Repair and Uninstall. A newer setup exe replaces an older one, and upgrades an install made from the MSI (its own UpgradeCode in `Bundle.wxs` must never change either). |
 | `DeviceAdvisor-<version>-portable-win-x64.zip` | A `Device Advisor <version> Portable` folder with the exe and `portable.txt`. Unzip it anywhere (a USB stick, a share) and run it: nothing is installed. |
-| `SHA256SUMS.txt` | SHA-256 of both, in `sha256sum` format. |
+| `SHA256SUMS.txt` | SHA-256 of the other three, in `sha256sum` format. |
 
 **Where the data lives.** One rule, in `AppPaths`:
 
@@ -78,22 +80,23 @@ to Documents are on the PC by nature.
 **Unattended install.**
 
 ```bash
-msiexec /i DeviceAdvisor-1.0.0-win-x64.msi /qn INSTALLDESKTOPSHORTCUT=1 /l*v install.log
+DeviceAdvisor-1.1.0-setup-win-x64.exe /quiet DesktopShortcut=1
+msiexec /i DeviceAdvisor-1.1.0-win-x64.msi /qn INSTALLDESKTOPSHORTCUT=1 /l*v install.log
 ```
 
-`INSTALLFOLDER="D:\Tools\Device Advisor"` picks another folder. Remove it with `msiexec /x DeviceAdvisor-1.0.0-win-x64.msi /qn`
+`InstallFolder="D:\Tools\Device Advisor"` (setup exe) or `INSTALLFOLDER="D:\Tools\Device Advisor"` (MSI) picks another folder; the setup exe writes its log to `%TEMP%\Device_Advisor_*.log`, or where `/log <file>` says. Remove it with `DeviceAdvisor-1.1.0-setup-win-x64.exe /uninstall /quiet`, `msiexec /x DeviceAdvisor-1.1.0-win-x64.msi /qn`
 or from Settings > Apps.
 
 **Tooling.** WiX Toolset 5.0.2 runs from the NuGet cache (`%USERPROFILE%\.nuget\packages\wix\5.0.2`, on any installed
 .NET runtime through `DOTNET_ROLL_FORWARD=Major`); without it, `dotnet tool install wix --version 5.0.2 --tool-path
-<folder>` and `-Wix <folder>\wix.exe`. The script takes WiX's UI and Util extensions from `Installer\extensions` when
-the two DLLs are there (a local copy, so a release builds offline; they are not in the repository), and otherwise
+<folder>` and `-Wix <folder>\wix.exe`. The script takes WiX's UI, Util and BootstrapperApplications extensions from `Installer\extensions` when
+the DLLs are there (a local copy, so a release builds offline; they are not in the repository), and otherwise
 runs `wix extension add -g` once to fetch them from NuGet. The script draws the installer's side
 and banner pictures from `Assets\app.ico`, and runs Windows Installer's ICE validation with warnings as errors.
 
-**Not signed.** Neither the exe nor the MSI carries a code signature, so Windows SmartScreen shows "Unknown publisher"
+**Not signed.** None of the app exe, the MSI and the setup exe carries a code signature, so Windows SmartScreen shows "Unknown publisher"
 the first time, and an antivirus may be warier of it. Signing needs a code-signing certificate; `signtool sign` on the
-exe before the MSI is built, then on the MSI, is all it takes.
+exe before the MSI is built, then on the MSI; the setup exe also needs its embedded engine signed (`wix burn detach`, sign, `wix burn reattach`, sign).
 
 ## Use
 

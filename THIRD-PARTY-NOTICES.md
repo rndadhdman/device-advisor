@@ -1,7 +1,7 @@
 # Third-party notices
 
-Device Advisor is released under the MIT License (see [LICENSE](LICENSE)), except `Installer/UI.wxs`, which is
-adapted from the WiX Toolset and stays under the Microsoft Reciprocal License (see
+Device Advisor is released under the MIT License (see [LICENSE](LICENSE)), except `Installer/UI.wxs`,
+`Installer/BundleTheme.xml` and `Installer/BundleTheme.wxl`, which are adapted from the WiX Toolset and stay under the Microsoft Reciprocal License (see
 [Installer/LICENSE-MS-RL.txt](Installer/LICENSE-MS-RL.txt)).
 
 The published `DeviceAdvisor.exe` is a self-contained single file. Besides Device Advisor's own code it contains the
@@ -24,8 +24,9 @@ source). The applications the Installer installs are downloaded by WinGet from t
 not part of Device Advisor, and run under their publishers' own licenses and terms.
 
 The MSI installer is built with the WiX Toolset 5.0.2 and carries WiX's standard dialogs and custom actions from the
-WixToolset.UI.wixext and WixToolset.Util.wixext extensions, licensed under the Microsoft Reciprocal License. Their
-source is at https://github.com/wixtoolset/wix.
+WixToolset.UI.wixext and WixToolset.Util.wixext extensions. The setup exe carries the WiX Burn engine and WiX's
+standard bootstrapper application (WixToolset.BootstrapperApplications.wixext). All are licensed under the Microsoft
+Reciprocal License; their source is at https://github.com/wixtoolset/wix.
 
 ## QuestPDF
 

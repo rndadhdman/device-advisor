@@ -1,0 +1,57 @@
+<!--
+  Device Advisor setup exe (a WiX Toolset v5 Burn bundle). Built by build-release.ps1 after the MSI, which it passes:
+    MsiFile      the DeviceAdvisor-<version>-win-x64.msi just built
+    IconFile     Assets\app.ico from the project
+    Version      four-part numeric version (1.1.0 -> 1.1.0.0)
+    LogoFile     64 x 64 PNG for the small pages; LogoSideFile 165 x 400 PNG for the side panel
+  The exe carries the MSI inside it and runs it with no MSI dialogs of its own: the bundle's window asks the questions
+  (install folder under Options, desktop shortcut on the first page) and hands them to the MSI as properties. It
+  registers itself as "Device Advisor" in Settings > Apps and hides the MSI's own entry, so uninstalling goes through
+  the bundle, which removes the MSI (and with it the auto-update task, as the MSI's uninstall does).
+  An install made from the plain MSI is upgraded in place by this exe, as by a newer MSI: same MSI UpgradeCode.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+
+  <!-- Bundle UpgradeCode: generated once on 2026-12-18. NEVER change it: every future setup exe must carry the same
+       value so that a newer one replaces the older bundle instead of installing beside it. (It is not the MSI's
+       UpgradeCode, which is a different value in DeviceAdvisor.wxs.) -->
+  <Bundle Name="Device Advisor"
+          Manufacturer="Device Advisor"
+          Version="$(Version)"
+          UpgradeCode="1E87AFA3-95F9-441F-BAF8-7D1691ED1E3E"
+          IconSourceFile="$(IconFile)"
+          AboutUrl="https://github.com/rndadhdman/device-advisor"
+          HelpUrl="https://github.com/rndadhdman/device-advisor/issues"
+          DisableModify="button"
+          Compressed="yes">
+
+    <!-- WixStdBA with a copy of its sidebar theme (BundleTheme.xml) that adds the desktop-shortcut checkbox and drops
+         the licence-acceptance controls: the app is MIT-licensed and asks no one to accept anything. -->
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkSidebarLicense"
+                                              ThemeFile="BundleTheme.xml"
+                                              LocalizationFile="BundleTheme.wxl"
+                                              LicenseUrl=""
+                                              LogoFile="$(LogoFile)"
+                                              LogoSideFile="$(LogoSideFile)"
+                                              ShowVersion="yes"
+                                              LaunchTarget="[InstallFolder]\DeviceAdvisor.exe" />
+    </BootstrapperApplication>
+
+    <!-- Bound to the theme's controls by name. Both can be set on the command line too:
+         DeviceAdvisor-setup.exe /quiet InstallFolder="D:\Apps\Device Advisor" DesktopShortcut=1 -->
+    <Variable Name="InstallFolder" Type="formatted" Value="[ProgramFiles64Folder]Device Advisor" bal:Overridable="yes" />
+    <Variable Name="DesktopShortcut" Type="numeric" Value="0" bal:Overridable="yes" />
+
+    <!-- Windows 10 or later, as the MSI's own launch condition (the bundled .NET 8 runtime needs it). -->
+    <bal:Condition Message="Device Advisor needs Windows 10 or later." Condition="VersionNT >= v6.3" />
+
+    <Chain>
+      <MsiPackage Id="DeviceAdvisorMsi" SourceFile="$(MsiFile)">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+        <MsiProperty Name="INSTALLDESKTOPSHORTCUT" Value="[DesktopShortcut]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>
